@@ -1,5 +1,7 @@
-import { $, esc, toast, PADC, flash, ms, confirmClick, download } from './core.js';
-import { db, fbOk, state, onUser, sub, who, needSignIn, canDelete, collection, doc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js';
+import { $, esc, toast, PADC, flash, ms, download } from './core.js';
+import { byline, onProfiles, ensureProfile } from './profiles.js';
+import { deleteKit } from './content.js';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js';
 import { ac, playBuf, sliceToPCM, toB64, wav, zip, getChop, SR, MAXS } from './audio.js';
 
 let srcBuf=null,mono=null,cuts=[],keep=[],packs=[];
@@ -45,6 +47,7 @@ document.addEventListener('keydown',e=>{if(!srcBuf||e.metaKey||e.ctrlKey||/INPUT
 /* ---------- save kit ---------- */
 $('#kitForm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#kMsg');
  if(!state.me){needSignIn(msg);return}
+ if(!await ensureProfile()){msg.textContent='Pick a username first.';return}
  if(!srcBuf){msg.textContent='Load and slice a file first.';return}
  if(!$('#kOk').checked){msg.textContent='Confirm you have the right to share these sounds.';return}
  const name=$('#kName').value.trim();if(!name){msg.textContent='Give the kit a name.';return}
@@ -66,7 +69,7 @@ function renderPacks(){if(!fbOk)return;const uid=state.uid;const q=$('#libQ').va
  <div class="meta">${[p.bpm&&esc(p.bpm)+' BPM',p.key&&esc(p.key),p.src&&esc(p.src)].filter(Boolean).join(' · ')||'&nbsp;'}</div>
  <div class="pads">${ch.map((c,i)=>`<button class="pad" data-c="${esc(c.id)}" style="background:${PADC[i%8]}" aria-label="Play chop ${i+1}">${i+1}<small>${esc(c.d)}s</small></button>`).join('')}</div>
  <div class="meta">${(p.tags||[]).map(t=>'#'+esc(t)).join(' ')}</div>
- <div class="row" style="justify-content:space-between"><span class="meta">by ${esc(who(p.by,p.byName))} · ${new Date(ms(p.at)).toLocaleDateString()}</span><span class="row"><button class="btn sm" data-dl="${esc(p.id)}">Download .zip</button><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(p.id)}">Make a beat</a>${canDelete(p.by)?`<button class="btn alt sm" data-del="${esc(p.id)}">Delete</button>`:''}</span></div></article>`}).join(''):`<div class="empty">${packs.length?'No kits match that search.':'No kits yet. Chop something above and save the first one.'}</div>`}
+ <div class="row" style="justify-content:space-between"><span class="meta">${byline(p.by,p.byName)} · ${new Date(ms(p.at)).toLocaleDateString()}</span><span class="row"><button class="btn sm" data-dl="${esc(p.id)}">Download .zip</button><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(p.id)}">Make a beat</a>${canDelete(p.by)?`<button class="btn alt sm danger" data-del="${esc(p.id)}">Delete</button>`:''}</span></div></article>`}).join(''):`<div class="empty">${packs.length?'No kits match that search.':'No kits yet. Chop something above and save the first one.'}</div>`}
 $('#libQ').addEventListener('input',renderPacks);$('#libR').addEventListener('change',renderPacks);
 $('#packs').addEventListener('click',async e=>{const pad=e.target.closest('[data-c]'),dl=e.target.closest('[data-dl]'),del=e.target.closest('[data-del]');
  if(pad){flash(pad);try{const c=await getChop(pad.dataset.c);playBuf(c.buf)}catch{toast('That chop couldn’t load')}}
@@ -75,10 +78,10 @@ $('#packs').addEventListener('click',async e=>{const pad=e.target.closest('[data
    const base=String(p.name).replace(/[^\w\- ]+/g,'').trim().slice(0,40)||'chops';download(zip(files),base+'.zip');toast('Kit downloaded')}
   catch{toast('Couldn’t build that download')}
   dl.disabled=false;dl.textContent='Download .zip'}
- if(del){const p=packs.find(x=>x.id===del.dataset.del);if(!p)return;if(!confirmClick(del))return;
-  try{for(const c of p.chops||[])await deleteDoc(doc(db,'chopaudio',c.id));await deleteDoc(doc(db,'packs',p.id));toast('Kit deleted')}catch{toast('Couldn’t delete that kit')}}});
+ if(del){const p=packs.find(x=>x.id===del.dataset.del);if(p)await deleteKit(p)}});
 
 
 onUser(s=>{$('#kSave').disabled=!s.me;renderPacks()});
+onProfiles(renderPacks);
 if(!fbOk){$('#packs').innerHTML='<div class="empty">Firebase isn’t configured yet. You can still chop and audition locally.</div>';$('#kSave').disabled=true}
 else sub(query(collection(db,'packs'),orderBy('at','desc'),limit(300)),v=>{packs=v;renderPacks()},$('#packs'),'library');

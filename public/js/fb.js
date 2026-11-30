@@ -1,12 +1,12 @@
 // Firebase setup, auth state and the nav Sign in button.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, where, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getAnalytics, isSupported } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js';
 import { firebaseConfig } from '../firebase-config.js';
 import { toast } from './core.js';
 
-export { collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp };
+export { collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, where, serverTimestamp, writeBatch };
 export const fbOk=!!(firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('YOUR_'));
 export let db=null,auth=null;
 export const state={me:null,uid:null,admin:false,ready:false};
@@ -23,17 +23,8 @@ if(fbOk){
   });
 }else{state.ready=true}
 
-const btn=document.getElementById('authBtn');
-if(btn){
-  if(!fbOk)btn.hidden=true;
-  else{
-    btn.addEventListener('click',async()=>{
-      try{state.me?await signOut(auth):await signInWithPopup(auth,new GoogleAuthProvider())}
-      catch(e){if(e?.code!=='auth/popup-closed-by-user')toast('Sign-in didn’t work: '+(e?.code||'error'))}
-    });
-    onUser(s=>{btn.textContent=s.me?'Sign out':'Sign in';btn.title=s.me?(s.me.displayName||''):'Sign in with Google'});
-  }
-}
+export const signIn=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e?.code!=='auth/popup-closed-by-user')toast('Sign-in didn’t work: '+(e?.code||'error'))}};
+export const signOutUser=()=>signOut(auth);
 
 // Live-subscribe a query into a setter, with a 10 s "can't reach" fallback.
 export const sub=(q,set,el,label)=>{
@@ -41,6 +32,5 @@ export const sub=(q,set,el,label)=>{
   const t=setTimeout(()=>{if(el)el.innerHTML=`<div class="empty">Can’t reach the ${label} yet.</div>`},10000);
   onSnapshot(q,s=>{clearTimeout(t);set(s.docs.map(d=>({id:d.id,...d.data()})))},err=>{clearTimeout(t);console.error(err);if(el)el.innerHTML=`<div class="empty">The ${label} isn’t available right now.</div>`});
 };
-export const who=(id,name)=>id&&id===state.uid?'you':(name||'Someone');
 export const needSignIn=el=>{el.textContent=fbOk?'Sign in with Google first (top right).':'Firebase isn’t configured yet.'};
 export const canDelete=by=>!!state.uid&&(by===state.uid||state.admin);

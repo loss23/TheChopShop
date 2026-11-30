@@ -82,6 +82,35 @@ service cloud.firestore {
       allow delete: if ownsOld();
     }
 
+    // Public profiles. Doc id = the user's auth uid. The username must be claimed in /usernames.
+    match /users/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username','name','avatar','updatedAt'])
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid
+        && str(request.resource.data.name, 40)
+        && request.resource.data.avatar is string && request.resource.data.avatar.size() <= 70000
+        && (request.resource.data.avatar == ''
+            || request.resource.data.avatar.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+            || request.resource.data.avatar.matches('^https://[a-z0-9-]+[.]googleusercontent[.]com/.*'))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Username claims: doc id = lowercase handle, so each handle can only exist once.
+    match /usernames/{handle} {
+      allow read: if true;
+      allow create: if signedIn() && handle.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      // re-claiming a handle you already own is fine; taking someone else's is not
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     // Moderators: add a doc with your UID as its ID in the Firebase console.
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

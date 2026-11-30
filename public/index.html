@@ -7,14 +7,19 @@
 <meta name="description" content="Sample clearance info, a shared chop library, a flips board and a beat maker for producers who sample.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3b2416">
+<meta property="og:image" content="icon-512.png">
 </head>
-<body>
+<body data-ch="01" data-tape="HOME">
 <nav class="top"><div class="wrap">
-<a class="logo" href="index.html"><i></i>The Chop Shop</a>
+<a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a>
 <div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html">Find owners</a><a class="l" href="library.html">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html">Beat maker</a></div>
-<button class="btn sm navbtn" type="button" id="authBtn">Sign in</button>
+<div class="navuser" id="navUser"></div>
 </div></nav>
 <main>
 <header class="band hero" id="top"><div class="wrap">
@@ -22,8 +27,9 @@
 <h1>Chop it, flip it, clear it.</h1>
 <p>A hub for producers who sample: learn how clearance works, track down who owns the record you dug up, slice your own chops into a shared library, and show off your flips.</p>
 <div class="ctas"><a class="btn" href="find.html">Find a sample's owners</a><a class="btn alt" href="beats.html">Make a beat</a></div>
+<p class="hint">TAP THE PADS ▸ OR PRESS 1–8</p>
 </div>
-<div class="fig" id="heroFig" aria-hidden="true"><svg id="heroSvg"></svg></div>
+<div class="fig" id="heroFig"><svg id="heroSvg"></svg></div>
 </div></header>
 <section class="band"><div class="wrap">
 <h2>Everything in one crate</h2>
@@ -40,10 +46,12 @@
 </div></section>
 </main>
 <footer class="band"><div class="wrap foot">
-<div><a class="logo" href="index.html"><i></i>The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
-<nav class="footlinks" aria-label="Site"><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
+<div><a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site"><a href="profile.html">Profile</a><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/vhs.js"></script>
+<script type="module" src="js/profiles.js"></script>
 <script type="module" src="js/home.js"></script>
 </body>
 </html>

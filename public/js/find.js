@@ -1,4 +1,5 @@
 import { $, esc, copy, toast } from './core.js';
+import { byline, onProfiles } from './profiles.js';
 import { db, sub, collection, query, orderBy, limit } from './fb.js';
 
 const ST={'Cleared':'ok','Pre-cleared source':'ok','Clearance in progress':'warn','Not cleared — practice only':'red'};
@@ -72,4 +73,6 @@ if(db)sub(query(collection(db,'flips'),orderBy('at','desc'),limit(500)),v=>{flip
 function renderNotes(){const el=$('#commNotes');if(!el)return;const s=$('#fSong').value.toLowerCase().trim(),a=$('#fArtist').value.toLowerCase().trim();if(!s&&!a){el.innerHTML='';return}
  const hit=t=>{t=String(t||'').toLowerCase();return(s&&t.includes(s))||(a&&t.includes(a))};
  const fl=flips.filter(f=>hit(f.sample)&&f.rights).slice(0,5);
- el.innerHTML=fl.length?fl.map(f=>`<div class="status" style="margin-bottom:8px"><span class="pill ${ST[f.status]||''}">${esc(f.status)}</span> <b>${esc(f.sample)}</b><br>${esc(f.rights)}</div>`).join(''):`<p class="note">No one has shared rights notes for this sample yet. If you clear it, post your flip with notes so the next producer knows who to call.</p>`}
+ el.innerHTML=fl.length?fl.map(f=>`<div class="status" style="margin-bottom:8px"><span class="pill ${ST[f.status]||''}">${esc(f.status)}</span> <b>${esc(f.sample)}</b><br>${esc(f.rights)}<div class="notefrom">${byline(f.by,f.byName)}</div></div>`).join(''):`<p class="note">No one has shared rights notes for this sample yet. If you clear it, post your flip with notes so the next producer knows who to call.</p>`}
+
+onProfiles(renderNotes);

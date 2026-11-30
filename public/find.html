@@ -7,14 +7,19 @@
 <meta name="description" content="Find the label and publisher behind a sample.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3b2416">
+<meta property="og:image" content="icon-512.png">
 </head>
-<body>
+<body data-ch="03" data-tape="FIND OWNERS">
 <nav class="top"><div class="wrap">
-<a class="logo" href="index.html"><i></i>The Chop Shop</a>
+<a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a>
 <div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html" aria-current="page">Find owners</a><a class="l" href="library.html">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html">Beat maker</a></div>
-<button class="btn sm navbtn" type="button" id="authBtn">Sign in</button>
+<div class="navuser" id="navUser"></div>
 </div></nav>
 <main>
 <header class="pagehead"><div class="wrap"><h1>Find who owns your sample</h1><p>Enter the record you sampled. You’ll get the right lookups for that song, matching rights-holder contacts, notes other producers left, and a request email ready to send.</p></div></header>
@@ -68,10 +73,12 @@
 </div></section>
 </main>
 <footer class="band"><div class="wrap foot">
-<div><a class="logo" href="index.html"><i></i>The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
-<nav class="footlinks" aria-label="Site"><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
+<div><a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site"><a href="profile.html">Profile</a><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/vhs.js"></script>
+<script type="module" src="js/profiles.js"></script>
 <script type="module" src="js/find.js"></script>
 </body>
 </html>

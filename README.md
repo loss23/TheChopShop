@@ -17,11 +17,21 @@ public/
   library.html        chopper + shared kit library
   flips.html          flips board
   beats.html          beat maker (16-step sequencer, synth drums + library chops)
+  profile.html        your profile (or anyone's via profile.html?u=<uid>)
+  logo.svg, favicon.*  logo + favicons (svg, 32px png, .ico, apple-touch-icon, 512px icon)
+  profile.html        your profile (username, picture, manage uploads); profile.html?u=<uid> for others
+  logo.svg            logo; favicon.svg / favicon-32.png / favicon.ico / apple-touch-icon.png / icon-512.png
   styles.css          all styling (shared by every page)
   firebase-config.js  your project's web config
   js/core.js          shared helpers
   js/fb.js            Firebase init, Google sign-in, nav button
   js/audio.js         audio + WAV/ZIP helpers, chop loading
+  js/profiles.js      usernames, profile pictures, nav user chip, edit-profile dialog
+  js/content.js       delete helpers (kits, flips, beats) with confirm dialog
+  js/vhs.js           VHS effects: on-screen display, tracking transitions, title glitch
+  js/profiles.js      usernames, profile pictures, bylines, nav user chip
+  js/content.js       shared delete actions (kits, flips, beats)
+  js/vhs.js           VHS effects: on-screen display, tracking transitions, title glitch
   js/<page>.js        one script per page
 firestore.rules       security rules (who can read/write what)
 firebase.json         Hosting + Firestore config
@@ -65,7 +75,15 @@ firebase deploy --only hosting     # site → https://thechopshop-29269.web.app
    - every push to `main` deploys the live site;
    - every pull request gets a temporary preview URL.
 
-> The workflows only deploy Hosting. Run `firebase deploy --only firestore` yourself whenever you change `firestore.rules`.
+> The workflows only deploy Hosting. Whenever `firestore.rules` changes, republish it: run `firebase deploy --only firestore`, or paste the file into Firestore → Rules → Publish.
+
+## Profiles
+
+- The first time someone signs in, they're asked to pick a unique **@username**. They can also set a display name and a profile picture: upload one, use their Google photo, or have none.
+- Every kit, flip and beat shows the poster's picture and @username, linked to their profile page.
+- Usernames are enforced as unique by the `usernames` collection in `firestore.rules`.
+- Uploaded pictures are cropped to 160×160 and stored on the profile document, so Cloud Storage isn't needed.
+- The site loads every profile once per visit, which is fine for a small community.
 
 ## Make yourself a moderator
 
@@ -88,3 +106,14 @@ Google sign-in works on `localhost`. Opening `index.html` directly from disk won
 - `firebase-config.js` holds public identifiers, not secrets. `firestore.rules` decides who can read and write. If you want, you can also restrict the API key to your domains in Google Cloud Console → APIs & Services → Credentials.
 - Free-tier quotas cover a small community comfortably. Each pad played for the first time is one document read. Check usage in the Firebase console.
 - To store longer or full-quality chops later, switch the project to the Blaze plan and move chop audio to Cloud Storage.
+
+## Profiles
+
+- **First sign-in:** people are asked to pick a unique **@username**. They can also upload a profile picture (cropped to 160 px and stored in Firestore) or use their Google photo.
+- **Where usernames show:** every kit, flip, beat and community note shows the poster's avatar and @username, and links to their profile page.
+- **Editing:** anyone can change their username, picture and display name later from their profile page.
+- **How uniqueness works:** usernames are claimed in the `usernames` collection, and the rules allow only one owner per name.
+
+## VHS effects
+
+The PLAY ▶ button in each page header turns the tape effects (scanlines, grain, glitches, page transitions) off or on, and the choice is remembered. Visitors whose system asks for reduced motion don't get the moving effects.
