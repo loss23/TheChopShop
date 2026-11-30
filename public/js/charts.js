@@ -1,10 +1,10 @@
-import { commentBtn, threadHTML, onComments } from './comments.js';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130c';
 // Chop charts: kits ranked by props received in a week (Mon–Mon, UTC), with chart movement, plus all-time.
-import { $, esc, toast, PADC, flash, ms } from './core.js';
-import { db, fbOk, sub, collection, query, orderBy, limit } from './fb.js';
-import { byline, onProfiles, handleOf } from './profiles.js';
-import { getChop, playBuf } from './audio.js';
-import { onVotes, counts, weekStart, addWeeks, voteBtn } from './votes.js';
+import { $, esc, toast, PADC, flash, ms } from './core.js?v=20261130c';
+import { db, fbOk, sub, collection, query, orderBy, limit } from './fb.js?v=20261130c';
+import { byline, onProfiles, handleOf } from './profiles.js?v=20261130c';
+import { getChop, playBuf } from './audio.js?v=20261130c';
+import { onVotes, counts, weekStart, addWeeks, voteBtn } from './votes.js?v=20261130c';
 
 let packs=[],mode='week',offset=0; // offset: 0 = this week, -1 = last week, …
 const thisWeek=weekStart();

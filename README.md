@@ -183,3 +183,13 @@ Cuts snap to zero crossings so they don't click. Silent slices are switched off 
 ## Comments
 
 Kits and beats have comment threads (up to 500 characters each) on the Library, Beat maker, Charts and profile pages. Authors, the kit's or beat's owner, and admins can delete comments.
+
+## Updating the site (cache busting)
+
+Every script and stylesheet link ends in `?v=<version>`, for example `js/fb.js?v=20261130c`. That makes browsers fetch matching files after an update instead of mixing old and new ones. When you change any JS or CSS file, bump the version everywhere at once:
+
+```bash
+cd public
+OLD=20261130c; NEW=20261201a
+grep -rl "?v=$OLD" . | xargs sed -i "s/?v=$OLD/?v=$NEW/g"     # macOS: sed -i '' ...
+```

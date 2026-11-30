@@ -1,11 +1,11 @@
-import { commentBtn, threadHTML, onComments } from './comments.js';
-import { voteBtn, onVotes, counts, weekStart } from './votes.js';
-import { reportBtn } from './report.js';
-import { $, esc, toast, PADC, flash, ms, download } from './core.js';
-import { byline, onProfiles, ensureProfile } from './profiles.js';
-import { deleteKit } from './content.js';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js';
-import { ac, playBuf, toB64, wav, zip, getChop, floatToPCM, SR, MAXS } from './audio.js';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130c';
+import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261130c';
+import { reportBtn } from './report.js?v=20261130c';
+import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261130c';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261130c';
+import { deleteKit } from './content.js?v=20261130c';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130c';
+import { ac, playBuf, toB64, wav, zip, getChop, floatToPCM, SR, MAXS } from './audio.js?v=20261130c';
 
 let packs=[];
 /* ---------- chopper ---------- */

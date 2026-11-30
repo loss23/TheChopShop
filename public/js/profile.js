@@ -1,10 +1,10 @@
-import { commentBtn, threadHTML, onComments } from './comments.js';
-import { reportBtn } from './report.js';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130c';
+import { reportBtn } from './report.js?v=20261130c';
 // Profile page: profile.html (you) or profile.html?u=<uid> (anyone). Lists their kits, flips and beats.
-import { $, esc, ms } from './core.js';
-import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js';
-import { profiles, onProfiles, avatar, editProfile } from './profiles.js';
-import { deleteKit, deleteFlip, deleteBeat } from './content.js';
+import { $, esc, ms } from './core.js?v=20261130c';
+import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js?v=20261130c';
+import { profiles, onProfiles, avatar, editProfile } from './profiles.js?v=20261130c';
+import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261130c';
 
 const param=new URLSearchParams(location.search).get('u');
 let uid=null,kits=[],flips=[],beats=[],unsubs=[];
