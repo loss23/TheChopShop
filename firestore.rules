@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function ownsNew() { return signedIn() && request.resource.data.by == request.auth.uid; }
+    function ownsOld() { return signedIn() && (resource.data.by == request.auth.uid || isAdmin()); }
+
+    // Kits in the sample library: anyone can browse, signed-in users add their own.
+    match /packs/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['name','src','bpm','key','rights','tags','chops','by','byName','at'])
+        && str(request.resource.data.name, 60) && request.resource.data.name.size() > 0
+        && str(request.resource.data.src, 100) && str(request.resource.data.bpm, 6)
+        && str(request.resource.data.key, 12) && str(request.resource.data.byName, 60)
+        && request.resource.data.rights in ['original', 'royalty-free', 'cleared']
+        && request.resource.data.tags is list && request.resource.data.tags.size() <= 8
+        && request.resource.data.chops is list && request.resource.data.chops.size() >= 1
+        && request.resource.data.chops.size() <= 16
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if ownsOld();
+    }
+
+    // Audio for each chop (16-bit mono PCM, base64), up to 5 s at 44.1 kHz.
+    match /chopaudio/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['b64','sr','pack','by'])
+        && request.resource.data.b64 is string && request.resource.data.b64.size() <= 600000
+        && request.resource.data.sr == 44100 && str(request.resource.data.pack, 40);
+      allow update: if false;
+      allow delete: if ownsOld();
+    }
+
+    // Flips board posts.
+    match /flips/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['title','link','sample','type','bpm','status','rights','how','by','byName','at'])
+        && str(request.resource.data.title, 80) && request.resource.data.title.size() > 0
+        && str(request.resource.data.sample, 120) && request.resource.data.sample.size() > 0
+        && str(request.resource.data.link, 300)
+        && (request.resource.data.link == '' || request.resource.data.link.matches('^https://.*'))
+        && str(request.resource.data.type, 20) && str(request.resource.data.bpm, 24)
+        && str(request.resource.data.status, 40) && str(request.resource.data.rights, 600)
+        && str(request.resource.data.how, 800) && str(request.resource.data.byName, 60)
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if ownsOld();
+    }
+
+    // Props: one doc per (flip, user), id = <flipId>_<uid>.
+    match /props/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['flipId','uid'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.flipId + '_' + request.auth.uid;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Moderators: add a doc with your UID as its ID in the Firebase console.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}
