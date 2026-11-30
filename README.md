@@ -11,7 +11,8 @@ Chop audio is stored in Firestore (16-bit mono, 44.1 kHz, up to 5 s per pad), no
 
 ```
 public/
-  index.html          page markup + styles
+  index.html          page markup
+  styles.css          all styling
   app.js              all app logic (ES module, Firebase JS SDK 13.4.0 from the CDN)
   firebase-config.js  your project's web config
 firestore.rules       security rules (who can read/write what)
