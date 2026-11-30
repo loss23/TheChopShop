@@ -1,0 +1,18 @@
+// Audio helpers: playback, PCM encode/decode, WAV + ZIP writers, chop loading.
+import { db, doc, getDoc } from './fb.js';
+let AC=null;
+export const ac=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
+export const SR=44100,MAXS=5;
+export const playBuf=(buf,a=0,b=null,vol=1)=>{const c=ac();c.resume&&c.resume();const s=c.createBufferSource();s.buffer=buf;const g=c.createGain();s.connect(g).connect(c.destination);const d=(b??buf.duration)-a;g.gain.setValueAtTime(vol,c.currentTime);g.gain.setValueAtTime(vol,c.currentTime+Math.max(0,d-.01));g.gain.linearRampToValueAtTime(0,c.currentTime+d);s.start(0,a,d);return s};
+export async function sliceToPCM(src,a,b){const dur=Math.min(b-a,MAXS);const len=Math.max(1,Math.round(dur*SR));const oc=new OfflineAudioContext(1,len,SR);const s=oc.createBufferSource();s.buffer=src;s.connect(oc.destination);s.start(0,a,dur);const out=await oc.startRendering();return floatToPCM(out.getChannelData(0),64)}
+export const floatToPCM=(f,fade=0)=>{const len=f.length,pcm=new Int16Array(len);fade=Math.min(fade,len);for(let i=0;i<len;i++){let v=f[i];if(fade&&i>len-fade)v*=(len-i)/fade;pcm[i]=Math.max(-32768,Math.min(32767,Math.round(v*32767)))}return pcm};
+export const toB64=pcm=>{const u=new Uint8Array(pcm.buffer);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+export const fromB64=b=>{const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Int16Array(u.buffer)};
+export const pcmToBuf=(pcm,sr=SR)=>{const b=ac().createBuffer(1,pcm.length,sr);const d=b.getChannelData(0);for(let i=0;i<pcm.length;i++)d[i]=pcm[i]/32768;return b};
+export const wav=(pcm,sr=SR)=>{const n=pcm.length*2,v=new DataView(new ArrayBuffer(44+n));const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);new Uint8Array(v.buffer,44).set(new Uint8Array(pcm.buffer));return new Uint8Array(v.buffer)};
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=t[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+export const zip=files=>{const enc=new TextEncoder(),parts=[],cen=[];let off=0;for(const f of files){const nm=enc.encode(f.name),crc=CRC(f.data),sz=f.data.length;const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);parts.push(new Uint8Array(h.buffer),nm,f.data);
+ const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+sz}
+ const cs=cen.reduce((s,p)=>s+p.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cen,new Uint8Array(e.buffer)])};
+const cache={};
+export const getChop=async id=>{if(cache[id])return cache[id];const s=await getDoc(doc(db,'chopaudio',id));if(!s.exists())throw new Error('missing');const d=s.data();const pcm=fromB64(d.b64);return cache[id]={pcm,buf:pcmToBuf(pcm,d.sr||SR),sr:d.sr||SR}};

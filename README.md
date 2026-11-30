@@ -1,6 +1,6 @@
 # The Chop Shop
 
-A site for producers who sample: a guide to clearing samples, a rights-holder finder, a shared library of sample chops, and a flips board.
+A site for producers who sample: a guide to clearing samples, a rights-holder finder, a shared library of sample chops, a flips board and a beat maker.
 
 Runs on Firebase's free **Spark** plan:
 - **Firebase Hosting** serves the site, which deploys automatically from GitHub.
@@ -11,10 +11,18 @@ Chop audio is stored in Firestore (16-bit mono, 44.1 kHz, up to 5 s per pad), no
 
 ```
 public/
-  index.html          page markup
-  styles.css          all styling
-  app.js              all app logic (ES module, Firebase JS SDK 13.4.0 from the CDN)
+  index.html          home
+  clear.html          how sample clearance works
+  find.html           rights-holder finder + request email writer
+  library.html        chopper + shared kit library
+  flips.html          flips board
+  beats.html          beat maker (16-step sequencer, synth drums + library chops)
+  styles.css          all styling (shared by every page)
   firebase-config.js  your project's web config
+  js/core.js          shared helpers
+  js/fb.js            Firebase init, Google sign-in, nav button
+  js/audio.js         audio + WAV/ZIP helpers, chop loading
+  js/<page>.js        one script per page
 firestore.rules       security rules (who can read/write what)
 firebase.json         Hosting + Firestore config
 .github/workflows/    auto-deploy on push to main, preview channels on PRs

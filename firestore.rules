@@ -65,6 +65,23 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
     }
 
+    // Saved beats from the beat maker. pattern/vols are maps keyed by row id (kick, snare, c0…c7).
+    match /beats/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['name','bpm','swing','kit','pattern','vols','by','byName','at'])
+        && str(request.resource.data.name, 60) && request.resource.data.name.size() > 0
+        && request.resource.data.bpm is number && request.resource.data.bpm >= 50 && request.resource.data.bpm <= 200
+        && request.resource.data.swing is number && request.resource.data.swing >= 0 && request.resource.data.swing <= 0.6
+        && str(request.resource.data.kit, 40)
+        && request.resource.data.pattern is map && request.resource.data.pattern.size() >= 1 && request.resource.data.pattern.size() <= 13
+        && request.resource.data.vols is map && request.resource.data.vols.size() <= 13
+        && str(request.resource.data.byName, 60)
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if ownsOld();
+    }
+
     // Moderators: add a doc with your UID as its ID in the Firebase console.
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

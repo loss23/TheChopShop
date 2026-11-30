@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat maker · The Chop Shop</title>
+<meta name="description" content="A step sequencer for drums and sample chops.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+<a class="logo" href="index.html"><i></i>The Chop Shop</a>
+<div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html">Find owners</a><a class="l" href="library.html">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html" aria-current="page">Beat maker</a></div>
+<button class="btn sm navbtn" type="button" id="authBtn">Sign in</button>
+</div></nav>
+<main>
+<header class="pagehead"><div class="wrap"><h1>Beat maker</h1><p>Program drums and chops on a 16-step grid. Load any kit from the library, save your beats, and export a WAV.</p></div></header>
+<section class="band dark"><div class="wrap">
+<div class="transport">
+<button class="btn play" id="playBtn" type="button" aria-pressed="false">Play</button>
+<div class="ctl"><label for="bpm">BPM</label><div class="row nowrap"><input id="bpm" type="number" min="50" max="200" value="90" inputmode="numeric"><input id="bpmR" type="range" min="50" max="200" value="90" aria-label="BPM slider"></div></div>
+<div class="ctl"><label for="swing">Swing <span id="swingV">18%</span></label><input id="swing" type="range" min="0" max="60" value="18"></div>
+<div class="ctl"><label for="master">Volume</label><input id="master" type="range" min="0" max="100" value="85"></div>
+<div class="ctl"><label for="preset">Preset</label><select id="preset"></select></div>
+<div class="ctl wide"><label for="kit">Chop kit</label><select id="kit"></select><span class="note" id="kitMsg"></span></div>
+</div>
+<div class="seq" id="seq" aria-label="Step sequencer"></div>
+<div class="row beatfoot">
+<span class="note">Click or drag across steps to paint. Click a row name to hear it. Space bar plays and stops.</span>
+<span class="row"><button class="btn alt sm" id="clearBtn" type="button">Clear grid</button><select id="bars" aria-label="Export length" style="width:auto"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4" selected>4 bars</option><option value="8">8 bars</option></select><button class="btn sm" id="exportBtn" type="button">Export WAV</button></span>
+</div>
+</div></section>
+<section class="band"><div class="wrap two" style="align-items:start">
+<form class="card form" id="saveForm">
+<h2 class="full h2s" style="margin:0">Save this beat</h2>
+<div class="full"><label for="beatName">Beat name</label><input id="beatName" maxlength="60" placeholder="e.g. Sunday dusty loop"></div>
+<div class="full row"><button class="btn" type="submit">Save beat</button><span class="note" id="saveMsg"></span></div>
+<p class="note full" style="margin:0">Saves the pattern, tempo, swing, volumes and the kit it uses. Anyone can load it.</p>
+</form>
+<div>
+<div class="libhead"><h2 class="h2s" style="margin:0">Community beats</h2><div class="row"><input id="beatQ" placeholder="Search beats"></div></div>
+<div class="beats" id="beatList"><div class="empty">Loading beats…</div></div>
+</div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap foot">
+<div><a class="logo" href="index.html"><i></i>The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site"><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/beats.js"></script>
+</body>
+</html>

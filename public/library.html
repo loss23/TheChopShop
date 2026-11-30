@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library · The Chop Shop</title>
+<meta name="description" content="Chop samples and share kits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+<a class="logo" href="index.html"><i></i>The Chop Shop</a>
+<div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html">Find owners</a><a class="l" href="library.html" aria-current="page">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html">Beat maker</a></div>
+<button class="btn sm navbtn" type="button" id="authBtn">Sign in</button>
+</div></nav>
+<main>
+<header class="pagehead"><div class="wrap"><h1>The sample library</h1><p>Drop in a loop or a recording, slice it into pads, audition with your keyboard, then share the kit for other producers to play, download, or load into the beat maker.</p></div></header>
+<section class="band dark"><div class="wrap">
+<div class="card" style="margin:20px 0 30px">
+<div class="drop" id="drop" tabindex="0" role="button"><b>Drop an audio file here</b> or click to choose one<br><span class="note">WAV, MP3, AIFF, FLAC, M4A — decoded right in your browser</span></div>
+<input type="file" id="file" accept="audio/*" hidden>
+<div id="chopper" hidden>
+<div class="row" style="margin-top:14px">
+<label for="nSlices" style="margin:0">Slices</label>
+<select id="nSlices" style="width:auto"><option>4</option><option selected>8</option><option>12</option><option>16</option></select>
+<button class="btn alt sm" type="button" id="snap">Snap cuts to transients</button>
+<button class="btn alt sm" type="button" id="reset">Even slices</button>
+<span class="note" id="fileInfo"></span>
+</div>
+<div class="wave" id="wave"><canvas id="waveC"></canvas></div>
+<p class="note">Click the waveform to add a cut; click right on a cut to remove it. Keys 1–9, 0, Q–Y play pads. Pads up to 5 seconds save to the library at full CD sample rate; longer ones are trimmed.</p>
+<div class="pads" id="pads"></div>
+<h3 style="margin-top:24px">Save this kit to the library</h3>
+<form class="form" id="kitForm">
+<div><label for="kName">Kit name</label><input id="kName" required maxlength="60"></div>
+<div><label for="kSrc">Source</label><input id="kSrc" maxlength="100" placeholder="e.g. my Rhodes session, field recording"></div>
+<div><label for="kBpm">BPM</label><input id="kBpm" inputmode="decimal" maxlength="6"></div>
+<div><label for="kKey">Key</label><input id="kKey" maxlength="12" placeholder="e.g. F minor"></div>
+<div><label for="kRights">Rights</label><select id="kRights"><option value="original">Original — I made/recorded it</option><option value="royalty-free">From a royalty-free / pre-cleared source</option><option value="cleared">Cleared — I hold a license to share it</option></select></div>
+<div><label for="kTags">Tags</label><input id="kTags" maxlength="80" placeholder="drums, soul, keys"></div>
+<label class="chk full"><input type="checkbox" id="kOk"> I made these sounds or have the right to share them for others to use. No ripped copyrighted records.</label>
+<div class="full row"><button class="btn" type="submit" id="kSave">Save kit to library</button><span class="note" id="kMsg"></span></div>
+</form>
+</div>
+</div>
+<div class="libhead">
+<h3 style="margin:0">Shared kits</h3>
+<div class="row"><input id="libQ" placeholder="Search kits, tags, keys"><select id="libR" style="width:auto"><option value="">All rights</option><option value="original">Original</option><option value="royalty-free">Royalty-free</option><option value="cleared">Cleared</option></select></div>
+</div>
+<div class="packs" id="packs"><div class="empty">Loading the library…</div></div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap foot">
+<div><a class="logo" href="index.html"><i></i>The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site"><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/library.js"></script>
+</body>
+</html>

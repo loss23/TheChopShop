@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find owners · The Chop Shop</title>
+<meta name="description" content="Find the label and publisher behind a sample.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+<a class="logo" href="index.html"><i></i>The Chop Shop</a>
+<div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html" aria-current="page">Find owners</a><a class="l" href="library.html">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html">Beat maker</a></div>
+<button class="btn sm navbtn" type="button" id="authBtn">Sign in</button>
+</div></nav>
+<main>
+<header class="pagehead"><div class="wrap"><h1>Find who owns your sample</h1><p>Enter the record you sampled. You’ll get the right lookups for that song, matching rights-holder contacts, notes other producers left, and a request email ready to send.</p></div></header>
+<section class="band"><div class="wrap">
+<form class="form" id="findForm" style="margin:18px 0">
+<div><label for="fSong">Song title</label><input id="fSong" placeholder="e.g. Ain't No Sunshine" autocomplete="off"></div>
+<div><label for="fArtist">Original artist</label><input id="fArtist" placeholder="e.g. Bill Withers" autocomplete="off"></div>
+<div><label for="fOwner">Label or publisher (optional)</label><input id="fOwner" placeholder="e.g. Sussex, Columbia, EMI" autocomplete="off"></div>
+<div style="align-self:end"><button class="btn" type="submit">Find owners</button></div>
+</form>
+<div id="findOut" hidden>
+<div class="two">
+<div>
+<h3>1 · Look it up</h3>
+<p class="note">Lookups that open straight to your search. For the rights databases, paste the copied search text. <button class="btn alt sm" type="button" id="copyQ">Copy search text</button></p>
+<ul class="links" id="lookups"></ul>
+</div>
+<div>
+<h3>2 · Who to contact</h3>
+<div id="contacts"></div>
+<h3 style="margin-top:26px">Notes from the community</h3>
+<div id="commNotes"></div>
+</div>
+</div>
+</div>
+<div id="dirAll" class="sub">
+<h3>Rights-holder directory</h3>
+<p class="note">The big three own most sampled catalogs. Type an imprint (Motown, Atlantic, Columbia, EMI…) in the finder to see its parent.</p>
+<div class="grid" id="dirGrid"></div>
+<h3 style="margin-top:26px">Clearance help</h3>
+<div class="grid" id="helpGrid"></div>
+</div>
+
+<div class="sub">
+<h2>Write the request</h2>
+<p class="lede">Rights holders answer complete requests first. Fill this in and copy it into your email.</p>
+<div class="two">
+<form class="form" id="mailForm">
+<div><label for="mYou">Your name / artist name</label><input id="mYou"></div>
+<div><label for="mTrack">Your track title</label><input id="mTrack"></div>
+<div class="full"><label for="mSrc">Sampled song — artist</label><input id="mSrc"></div>
+<div><label for="mTime">Portion used (timestamps)</label><input id="mTime" placeholder="0:42–0:46"></div>
+<div><label for="mUse">How it's used</label><select id="mUse"><option>Looped throughout</option><option>Chopped and re-sequenced</option><option>Vocal sample / hook</option><option>One-shot hits</option><option>Replayed (interpolation)</option></select></div>
+<div><label for="mRel">Release plan</label><select id="mRel"><option>Independent digital release</option><option>Release through a label</option><option>Mixtape / free release</option><option>Sync, ad or game</option></select></div>
+<div><label for="mDate">Target release date</label><input id="mDate" placeholder="Spring 2027"></div>
+<div class="full"><label for="mDemo">Demo link</label><input id="mDemo" placeholder="Private streaming link"></div>
+</form>
+<div><pre class="mail" id="mailOut"></pre><button class="btn" type="button" id="copyMail">Copy email</button></div>
+</div>
+</div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap foot">
+<div><a class="logo" href="index.html"><i></i>The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site"><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/find.js"></script>
+</body>
+</html>

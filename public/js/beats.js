@@ -1,0 +1,145 @@
+// Beat maker: 16-step sequencer with synth drums + chop rows from a library kit.
+import { $, esc, toast, PADC, ms, confirmClick, download } from './core.js';
+import { db, fbOk, state, onUser, sub, who, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js';
+import { ac, getChop, floatToPCM, wav, SR } from './audio.js';
+
+const STEPS=16;
+const DRUMS=[
+  {id:'kick',name:'Kick'},{id:'snare',name:'Snare'},{id:'clap',name:'Clap'},
+  {id:'hat',name:'Closed hat'},{id:'ohat',name:'Open hat'}];
+const PRESETS={
+  'Boom bap':{bpm:90,swing:.18,p:{kick:'1000000100100000',snare:'0000100000001000',hat:'1010101010101010',ohat:'0000000000000010'}},
+  'Lo-fi':{bpm:78,swing:.26,p:{kick:'1000001000100000',snare:'0000100000001000',hat:'1011101010111010',clap:'0000000000001000'}},
+  'Trap':{bpm:140,swing:0,p:{kick:'1000000000100100',clap:'0000000010000000',hat:'1111111111111111',ohat:'0000001000000010'}},
+  'Four on the floor':{bpm:122,swing:0,p:{kick:'1000100010001000',clap:'0000100000001000',hat:'0010001000100010',ohat:'0010001000100010'}},
+  'Empty':{bpm:90,swing:0,p:{}}};
+
+// ---------- state ----------
+let bpm=90,swing=.18,master=.85,playing=false,step=0,nextT=0,timer=null,raf=0;
+let rows=[];            // {id,name,kind:'drum'|'chop',buf?,vol,mute,steps:boolean[]}
+let kitId='',packs=[],beats=[];
+const uiQueue=[];
+const lastSrc={};      // per-row choke for chops
+
+const blank=()=>Array(STEPS).fill(false);
+const fromStr=s=>Array.from({length:STEPS},(_,i)=>(s||'')[i]==='1');
+const toStr=a=>a.map(b=>b?'1':'0').join('');
+function initRows(){rows=DRUMS.map(d=>({id:d.id,name:d.name,kind:'drum',vol:.8,mute:false,steps:blank()}))}
+
+// ---------- synth voices (work in any AudioContext / OfflineAudioContext) ----------
+const noiseCache=new WeakMap();
+function noise(c){if(noiseCache.has(c))return noiseCache.get(c);const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noiseCache.set(c,b);return b}
+function env(c,out,t,peak,decay){const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+decay);g.connect(out);return g}
+function noiseHit(c,out,t,vol,type,freq,decay,q=.7){const s=c.createBufferSource();s.buffer=noise(c);const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;s.connect(f).connect(env(c,out,t,vol,decay));s.start(t);s.stop(t+decay+.05)}
+const VOICE={
+  kick(c,out,t,v){const o=c.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);o.connect(env(c,out,t,v,.45));o.start(t);o.stop(t+.5)},
+  snare(c,out,t,v){noiseHit(c,out,t,v*.75,'highpass',1300,.2);const o=c.createOscillator();o.type='triangle';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(150,t+.08);o.connect(env(c,out,t,v*.5,.1));o.start(t);o.stop(t+.15)},
+  clap(c,out,t,v){for(const d of [0,.011,.023])noiseHit(c,out,t+d,v*.6,'bandpass',1450,d===.023?.2:.03,.9)},
+  hat(c,out,t,v){noiseHit(c,out,t,v*.45,'highpass',7600,.05)},
+  ohat(c,out,t,v){noiseHit(c,out,t,v*.4,'highpass',7200,.32)},
+};
+function trigger(c,out,row,t,live){
+  if(row.kind==='drum'){VOICE[row.id](c,out,t,row.vol);return}
+  if(!row.buf)return;
+  if(live&&lastSrc[row.id]){try{lastSrc[row.id].stop(t)}catch{}}
+  const s=c.createBufferSource();s.buffer=row.buf;const g=c.createGain();g.gain.value=row.vol;s.connect(g).connect(out);s.start(t);if(live)lastSrc[row.id]=s;
+}
+
+// ---------- transport ----------
+let out=null;
+const masterOut=()=>{const c=ac();if(!out){out=c.createGain();out.connect(c.destination)}out.gain.value=master;return out};
+const stepDur=i=>{const s=60/bpm/4;return i%2===0?s*(1+swing):s*(1-swing)};
+const anySolo=()=>false;
+function scheduler(){const c=ac();while(nextT<c.currentTime+.12){for(const r of rows)if(r.steps[step]&&!r.mute)trigger(c,masterOut(),r,nextT,true);uiQueue.push([step,nextT]);nextT+=stepDur(step);step=(step+1)%STEPS}}
+function draw(){const c=ac();let cur=null;while(uiQueue.length&&uiQueue[0][1]<=c.currentTime)cur=uiQueue.shift()[0];if(cur!==null)setPlayhead(cur);if(playing)raf=requestAnimationFrame(draw)}
+function setPlayhead(i){document.querySelectorAll('.seq .cell.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll(`.seq .cell[data-s="${i}"]`).forEach(e=>e.classList.add('now'))}
+function play(){const c=ac();c.resume&&c.resume();playing=true;step=0;nextT=c.currentTime+.06;uiQueue.length=0;timer=setInterval(scheduler,25);scheduler();raf=requestAnimationFrame(draw);$('#playBtn').textContent='Stop';$('#playBtn').setAttribute('aria-pressed','true')}
+function stop(){playing=false;clearInterval(timer);cancelAnimationFrame(raf);setPlayhead(-1);$('#playBtn').textContent='Play';$('#playBtn').setAttribute('aria-pressed','false')}
+$('#playBtn').addEventListener('click',()=>playing?stop():play());
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();playing?stop():play()}});
+
+// ---------- controls ----------
+const syncControls=()=>{$('#bpm').value=bpm;$('#bpmR').value=bpm;$('#swing').value=Math.round(swing*100);$('#swingV').textContent=Math.round(swing*100)+'%';$('#master').value=Math.round(master*100)};
+$('#bpm').addEventListener('change',e=>{bpm=Math.min(200,Math.max(50,+e.target.value||90));syncControls()});
+$('#bpmR').addEventListener('input',e=>{bpm=+e.target.value;$('#bpm').value=bpm});
+$('#swing').addEventListener('input',e=>{swing=+e.target.value/100;$('#swingV').textContent=e.target.value+'%'});
+$('#master').addEventListener('input',e=>{master=+e.target.value/100;if(out)out.gain.value=master});
+$('#preset').innerHTML=Object.keys(PRESETS).map(k=>`<option>${esc(k)}</option>`).join('');
+$('#preset').addEventListener('change',e=>loadPreset(e.target.value));
+function loadPreset(name){const p=PRESETS[name];if(!p)return;bpm=p.bpm;swing=p.swing;for(const r of rows)r.steps=r.kind==='drum'?fromStr(p.p[r.id]):blank();syncControls();renderGrid()}
+$('#clearBtn').addEventListener('click',()=>{for(const r of rows)r.steps=blank();renderGrid()});
+
+// ---------- grid ----------
+function renderGrid(){
+  $('#seq').innerHTML=rows.map((r,ri)=>`<div class="srow ${r.mute?'muted':''}" data-r="${ri}">
+    <div class="shead">
+      <button class="sname" data-aud="${ri}" style="--c:${r.kind==='chop'?PADC[(ri-DRUMS.length)%8]:'var(--ink)'}" title="Audition">${esc(r.name)}</button>
+      <button class="mute" data-mute="${ri}" aria-pressed="${r.mute}" title="Mute">M</button>
+      <input class="vol" type="range" min="0" max="100" value="${Math.round(r.vol*100)}" data-vol="${ri}" aria-label="${esc(r.name)} volume">
+    </div>
+    <div class="cells">${r.steps.map((on,si)=>`<button class="cell ${on?'on':''} ${si%4===0?'downbeat':''}" data-s="${si}" data-r="${ri}" aria-pressed="${on}" aria-label="${esc(r.name)} step ${si+1}"></button>`).join('')}</div>
+  </div>`).join('');
+}
+let painting=null;
+$('#seq').addEventListener('pointerdown',e=>{const c=e.target.closest('.cell');if(!c)return;e.preventDefault();const r=rows[+c.dataset.r],s=+c.dataset.s;painting=!r.steps[s];r.steps[s]=painting;c.classList.toggle('on',painting);c.setAttribute('aria-pressed',painting);if(painting&&!playing)trigger(ac(),masterOut(),r,ac().currentTime,true)});
+$('#seq').addEventListener('pointerover',e=>{if(painting===null)return;const c=e.target.closest('.cell');if(!c)return;const r=rows[+c.dataset.r],s=+c.dataset.s;if(r.steps[s]!==painting){r.steps[s]=painting;c.classList.toggle('on',painting);c.setAttribute('aria-pressed',painting)}});
+addEventListener('pointerup',()=>{painting=null});
+$('#seq').addEventListener('keydown',e=>{const c=e.target.closest('.cell');if(!c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();const r=rows[+c.dataset.r],s=+c.dataset.s;r.steps[s]=!r.steps[s];c.classList.toggle('on',r.steps[s]);c.setAttribute('aria-pressed',r.steps[s])});
+$('#seq').addEventListener('click',e=>{
+  const a=e.target.closest('[data-aud]');if(a){const r=rows[+a.dataset.aud];trigger(ac(),masterOut(),r,ac().currentTime,true);return}
+  const m=e.target.closest('[data-mute]');if(m){const r=rows[+m.dataset.mute];r.mute=!r.mute;m.setAttribute('aria-pressed',r.mute);m.closest('.srow').classList.toggle('muted',r.mute)}});
+$('#seq').addEventListener('input',e=>{const v=e.target.closest('[data-vol]');if(v)rows[+v.dataset.vol].vol=+v.value/100});
+
+// ---------- kits ----------
+function renderKitSelect(){const sel=$('#kit');const cur=kitId;
+  sel.innerHTML=`<option value="">Synth drums only</option>`+packs.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${Array.isArray(p.chops)?p.chops.length:0} chops</option>`).join('');
+  sel.value=packs.some(p=>p.id===cur)?cur:'';}
+async function loadKit(id,keepSteps={}){
+  const p=packs.find(x=>x.id===id);rows=rows.filter(r=>r.kind==='drum');kitId='';
+  if(p){kitId=id;$('#kitMsg').textContent='Loading chops…';
+    const chops=(p.chops||[]).slice(0,8);
+    for(let i=0;i<chops.length;i++){try{const c=await getChop(chops[i].id);const rid='c'+i;rows.push({id:rid,name:`Chop ${i+1}`,kind:'chop',buf:c.buf,vol:.85,mute:false,steps:fromStr(keepSteps[rid])})}catch{}}
+    $('#kitMsg').textContent=`${p.name}: ${rows.length-DRUMS.length} chop rows added`;
+  }else $('#kitMsg').textContent='Pick a kit from the library to add chop rows.';
+  $('#kit').value=kitId;renderGrid();}
+$('#kit').addEventListener('change',e=>loadKit(e.target.value));
+
+// ---------- export ----------
+$('#exportBtn').addEventListener('click',async()=>{
+  const bars=+$('#bars').value,btn=$('#exportBtn');btn.disabled=true;btn.textContent='Rendering…';
+  try{let len=0;for(let i=0;i<STEPS*bars;i++)len+=stepDur(i%STEPS);const total=Math.ceil((len+1.5)*SR);
+    const oc=new OfflineAudioContext(1,total,SR);const g=oc.createGain();g.gain.value=master;g.connect(oc.destination);
+    let t=0;for(let i=0;i<STEPS*bars;i++){const s=i%STEPS;for(const r of rows)if(r.steps[s]&&!r.mute)trigger(oc,g,r,t,false);t+=stepDur(s)}
+    const buf=await oc.startRendering();download(new Blob([wav(floatToPCM(buf.getChannelData(0)),SR)],{type:'audio/wav'}),($('#beatName').value.trim().replace(/[^\w\- ]+/g,'')||'chop-shop-beat')+`-${bpm}bpm.wav`);toast('Beat exported')}
+  catch(e){console.error(e);toast('Couldn’t render the beat')}
+  btn.disabled=false;btn.textContent='Export WAV'});
+
+// ---------- save / load beats ----------
+const snapshot=()=>{const pattern={},vols={};for(const r of rows){if(r.steps.some(Boolean))pattern[r.id]=toStr(r.steps);vols[r.id]=Math.round(r.vol*100)/100}return{bpm,swing:Math.round(swing*100)/100,kit:kitId,pattern,vols}};
+$('#saveForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#saveMsg');if(!state.me){needSignIn(m);return}
+  const name=$('#beatName').value.trim().slice(0,60);if(!name){m.textContent='Name your beat first.';return}
+  const s=snapshot();if(!Object.keys(s.pattern).length){m.textContent='Add some steps first.';return}
+  try{await addDoc(collection(db,'beats'),{name,...s,by:state.uid,byName:(state.me.displayName||'').slice(0,60),at:serverTimestamp()});m.textContent='';toast('Beat saved')}
+  catch(err){console.error(err);m.textContent='Couldn’t save ('+(err?.code||'error')+').'}});
+async function loadBeat(b){stop();bpm=+b.bpm||90;swing=+b.swing||0;const pat=b.pattern||{};
+  if(b.kit&&packs.some(p=>p.id===b.kit))await loadKit(b.kit,pat);else{rows=rows.filter(r=>r.kind==='drum');kitId='';$('#kit').value='';if(b.kit)toast('That beat’s kit was deleted — loading drums only')}
+  for(const r of rows){if(r.kind==='drum')r.steps=fromStr(pat[r.id]);if(b.vols&&b.vols[r.id]!=null)r.vol=+b.vols[r.id]}
+  $('#beatName').value=String(b.name||'').slice(0,60);syncControls();renderGrid();scrollTo({top:0,behavior:'smooth'});toast('Beat loaded')}
+function renderBeats(){if(!fbOk)return;const q=$('#beatQ').value.toLowerCase().trim();
+  const list=beats.filter(b=>!q||String(b.name).toLowerCase().includes(q));
+  $('#beatList').innerHTML=list.length?list.map(b=>{const kit=packs.find(p=>p.id===b.kit);return `<article class="beat"><div><h3>${esc(b.name)}</h3><div class="note">${esc(b.bpm)} BPM · ${kit?esc(kit.name):'synth drums'} · by ${esc(who(b.by,b.byName))} · ${new Date(ms(b.at)).toLocaleDateString()}</div></div><div class="row"><button class="btn sm" data-load="${esc(b.id)}">Load</button>${canDelete(b.by)?`<button class="btn alt sm" data-bdel="${esc(b.id)}">Delete</button>`:''}</div></article>`}).join(''):`<div class="empty">${beats.length?'No beats match.':'No saved beats yet — make one and save it.'}</div>`}
+$('#beatQ').addEventListener('input',renderBeats);
+$('#beatList').addEventListener('click',async e=>{const l=e.target.closest('[data-load]'),d=e.target.closest('[data-bdel]');
+  if(l){const b=beats.find(x=>x.id===l.dataset.load);if(b)loadBeat(b)}
+  if(d){if(!confirmClick(d))return;try{await deleteDoc(doc(db,'beats',d.dataset.bdel));toast('Beat deleted')}catch{toast('Couldn’t delete')}}});
+
+// ---------- boot ----------
+initRows();loadPreset('Boom bap');$('#preset').value='Boom bap';renderKitSelect();
+$('#kitMsg').textContent='Pick a kit from the library to add chop rows.';
+const wantKit=new URLSearchParams(location.search).get('kit');let kitTried=false;
+onUser(()=>renderBeats());
+if(!fbOk){$('#beatList').innerHTML='<div class="empty">Firebase isn’t configured yet.</div>';$('#kit').disabled=true}
+else{
+  sub(query(collection(db,'packs'),orderBy('at','desc'),limit(300)),v=>{packs=v;renderKitSelect();renderBeats();if(wantKit&&!kitTried&&packs.some(p=>p.id===wantKit)){kitTried=true;loadKit(wantKit)}},null,'library');
+  sub(query(collection(db,'beats'),orderBy('at','desc'),limit(200)),v=>{beats=v;renderBeats()},$('#beatList'),'beats');
+}

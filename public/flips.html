@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flips · The Chop Shop</title>
+<meta name="description" content="Share your sample flips.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+<a class="logo" href="index.html"><i></i>The Chop Shop</a>
+<div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html">Find owners</a><a class="l" href="library.html">Library</a><a class="l" href="flips.html" aria-current="page">Flips</a><a class="l" href="beats.html">Beat maker</a></div>
+<button class="btn sm navbtn" type="button" id="authBtn">Sign in</button>
+</div></nav>
+<main>
+<header class="pagehead"><div class="wrap"><h1>Flips board</h1><p>Share what you made from a sample: the link, what you flipped, how you chopped it, and where the clearance stands. Your rights notes help the next producer who digs up the same record.</p></div></header>
+<section class="band"><div class="wrap">
+<div class="two" style="margin-top:20px;align-items:start">
+<form class="form card" id="flipForm">
+<h2 class="full h2s" style="margin:0">Post a flip</h2>
+<div class="full"><label for="pTitle">Your track</label><input id="pTitle" required maxlength="80"></div>
+<div class="full"><label for="pLink">Link (SoundCloud, YouTube, BandLab…)</label><input id="pLink" type="url" placeholder="https://" maxlength="300"></div>
+<div class="full"><label for="pSample">Sampled song — artist</label><input id="pSample" required maxlength="120"></div>
+<div><label for="pType">Method</label><select id="pType"><option>Chop</option><option>Flip</option><option>Loop</option><option>Interpolation</option><option>Vocal chop</option></select></div>
+<div><label for="pBpm">BPM / key</label><input id="pBpm" maxlength="24" placeholder="88 · A minor"></div>
+<div class="full"><label for="pStatus">Clearance status</label><select id="pStatus"><option>Cleared</option><option>Clearance in progress</option><option>Pre-cleared source</option><option>Not cleared — practice only</option></select></div>
+<div class="full"><label for="pRights">Rights notes</label><textarea id="pRights" maxlength="600" placeholder="Who owns it, who you contacted, how they replied"></textarea></div>
+<div class="full"><label for="pHow">How you flipped it</label><textarea id="pHow" maxlength="800" placeholder="Pitch, slices, swing, what you layered"></textarea></div>
+<div class="full row"><button class="btn" type="submit">Post flip</button><span class="note" id="pMsg"></span></div>
+</form>
+<div>
+<div class="row" style="margin-bottom:12px"><input id="flipQ" placeholder="Search by sample, track or note" style="flex:1"><select id="flipSort" style="width:auto"><option value="new">Newest</option><option value="props">Most props</option></select></div>
+<div class="flips" id="flipList"><div class="empty">Loading flips…</div></div>
+</div>
+</div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap foot">
+<div><a class="logo" href="index.html"><i></i>The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site"><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/flips.js"></script>
+</body>
+</html>
