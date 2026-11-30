@@ -1,3 +1,4 @@
+import { reportBtn } from './report.js';
 import { $, esc, safeUrl, toast, ms } from './core.js';
 import { byline, onProfiles, ensureProfile } from './profiles.js';
 import { deleteFlip } from './content.js';
@@ -7,7 +8,7 @@ let flips=[],props=[];
 /* ---------- flips ---------- */
 const ST={'Cleared':'ok','Pre-cleared source':'ok','Clearance in progress':'warn','Not cleared — practice only':'red'};
 $('#flipForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#pMsg');if(!state.me){needSignIn(m);return}
- if(!await ensureProfile()){m.textContent='Pick a username first.';return}
+ if(!await ensureProfile()){m.textContent=state.banned?'Your account has been suspended from posting.':'Pick a username first.';return}
  const link=$('#pLink').value.trim();if(link&&!safeUrl(link)){m.textContent='Links need to start with https://';return}
  const d={title:$('#pTitle').value.trim().slice(0,80),link:link.slice(0,300),sample:$('#pSample').value.trim().slice(0,120),type:$('#pType').value,bpm:$('#pBpm').value.trim().slice(0,24),status:$('#pStatus').value,rights:$('#pRights').value.trim().slice(0,600),how:$('#pHow').value.trim().slice(0,800),by:state.uid,byName:(state.me.displayName||'').slice(0,60),at:serverTimestamp()};
  if(!d.title||!d.sample){m.textContent='Track and sample are required.';return}
@@ -19,7 +20,7 @@ function renderFlips(){if(!fbOk)return;const uid=state.uid;const q=$('#flipQ').v
  $('#flipList').innerHTML=list.length?list.map(f=>{const u=safeUrl(f.link);return `<article class="flip"><div class="top"><h3 style="margin:0">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.title)}</a>`:esc(f.title)}</h3><span class="pill ${ST[f.status]||''}">${esc(f.status)}</span></div>
  <div class="note">${esc(f.type)} of <b>${esc(f.sample)}</b>${f.bpm?' · '+esc(f.bpm):''}</div>
  ${f.how?`<p style="margin:0">${esc(f.how)}</p>`:''}${f.rights?`<div class="status"><b>Rights notes:</b> ${esc(f.rights)}</div>`:''}
- <div class="row" style="justify-content:space-between"><span class="note">${byline(f.by,f.byName)} · ${new Date(ms(f.at)).toLocaleDateString()}</span><span class="row"><button class="btn ${mine[f.id]?'':'alt'} sm" data-prop="${esc(f.id)}" aria-pressed="${!!mine[f.id]}">Props ${cnt[f.id]||0}</button><a class="btn alt sm" href="find.html?song=${encodeURIComponent(f.sample||'')}">Find owners</a>${canDelete(f.by)?`<button class="btn alt sm danger" data-fdel="${esc(f.id)}">Delete</button>`:''}</span></div></article>`}).join(''):`<div class="empty">${flips.length?'No flips match that search.':'No flips yet — post the first one.'}</div>`}
+ <div class="row" style="justify-content:space-between"><span class="note">${byline(f.by,f.byName)} · ${new Date(ms(f.at)).toLocaleDateString()}</span><span class="row"><button class="btn ${mine[f.id]?'':'alt'} sm" data-prop="${esc(f.id)}" aria-pressed="${!!mine[f.id]}">Props ${cnt[f.id]||0}</button><a class="btn alt sm" href="find.html?song=${encodeURIComponent(f.sample||'')}">Find owners</a>${reportBtn('flip',f.id,f.by,f.title)}${canDelete(f.by)?`<button class="btn alt sm danger" data-fdel="${esc(f.id)}">Delete</button>`:''}</span></div></article>`}).join(''):`<div class="empty">${flips.length?'No flips match that search.':'No flips yet — post the first one.'}</div>`}
 $('#flipQ').addEventListener('input',renderFlips);$('#flipSort').addEventListener('change',renderFlips);
 $('#flipList').addEventListener('click',async e=>{const p=e.target.closest('[data-prop]'),d=e.target.closest('[data-fdel]');
  if(p){if(!state.me){toast('Sign in to give props');return}const uid=state.uid,fid=p.dataset.prop,ref=doc(db,'props',`${fid}_${uid}`);p.disabled=true;

@@ -24,8 +24,14 @@ export function byline(uid,fallback){
 }
 
 // ---- nav chip ----
+function adminLink(){
+  const nl=document.querySelector('.navlinks');if(!nl)return;let a=nl.querySelector('a.admin');
+  if(state.admin&&!a){a=document.createElement('a');a.className='l admin';a.href='admin.html';a.textContent='Admin';if(/admin\.html$/.test(location.pathname))a.setAttribute('aria-current','page');nl.appendChild(a)}
+  if(!state.admin&&a)a.remove();
+}
 function renderNav(){
   const box=$('#navUser');if(!box)return;
+  adminLink();
   if(!fbOk){box.hidden=true;return}
   if(!state.me){box.innerHTML='<button class="btn sm navbtn" type="button" id="authBtn">Sign in</button>';box.querySelector('#authBtn').onclick=signIn;return}
   const p=myProfile();
@@ -84,4 +90,4 @@ if(fbOk){
 onUser(()=>{renderNav();maybeOnboard()});
 renderNav();
 // Make sure the poster has a username before they post. Resolves true when ready.
-export async function ensureProfile(){if(!state.me){signIn();return false}if(myProfile())return true;return !!(await editProfile({first:true}))&&!!myProfile()}
+export async function ensureProfile(){if(!state.me){signIn();return false}if(state.banned){toast('Your account has been suspended from posting.');return false}if(myProfile())return true;return !!(await editProfile({first:true}))&&!!myProfile()}

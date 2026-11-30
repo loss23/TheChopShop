@@ -1,3 +1,5 @@
+import { commentBtn, threadHTML, onComments } from './comments.js';
+import { reportBtn } from './report.js';
 // Beat maker: 16-step sequencer with synth drums + chop rows from a library kit.
 import { $, esc, toast, PADC, ms, download } from './core.js';
 import { byline, onProfiles, ensureProfile } from './profiles.js';
@@ -119,7 +121,7 @@ $('#exportBtn').addEventListener('click',async()=>{
 // ---------- save / load beats ----------
 const snapshot=()=>{const pattern={},vols={};for(const r of rows){if(r.steps.some(Boolean))pattern[r.id]=toStr(r.steps);vols[r.id]=Math.round(r.vol*100)/100}return{bpm,swing:Math.round(swing*100)/100,kit:kitId,pattern,vols}};
 $('#saveForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#saveMsg');if(!state.me){needSignIn(m);return}
-  if(!await ensureProfile()){m.textContent='Pick a username first.';return}
+  if(!await ensureProfile()){m.textContent=state.banned?'Your account has been suspended from posting.':'Pick a username first.';return}
   const name=$('#beatName').value.trim().slice(0,60);if(!name){m.textContent='Name your beat first.';return}
   const s=snapshot();if(!Object.keys(s.pattern).length){m.textContent='Add some steps first.';return}
   try{await addDoc(collection(db,'beats'),{name,...s,by:state.uid,byName:(state.me.displayName||'').slice(0,60),at:serverTimestamp()});m.textContent='';toast('Beat saved')}
@@ -130,7 +132,7 @@ async function loadBeat(b){stop();bpm=+b.bpm||90;swing=+b.swing||0;const pat=b.p
   $('#beatName').value=String(b.name||'').slice(0,60);syncControls();renderGrid();scrollTo({top:0,behavior:'smooth'});toast('Beat loaded')}
 function renderBeats(){if(!fbOk)return;const q=$('#beatQ').value.toLowerCase().trim();
   const list=beats.filter(b=>!q||String(b.name).toLowerCase().includes(q));
-  $('#beatList').innerHTML=list.length?list.map(b=>{const kit=packs.find(p=>p.id===b.kit);return `<article class="beat"><div><h3>${esc(b.name)}</h3><div class="note">${esc(b.bpm)} BPM · ${kit?esc(kit.name):'synth drums'} · ${byline(b.by,b.byName)} · ${new Date(ms(b.at)).toLocaleDateString()}</div></div><div class="row"><button class="btn sm" data-load="${esc(b.id)}">Load</button>${canDelete(b.by)?`<button class="btn alt sm danger" data-bdel="${esc(b.id)}">Delete</button>`:''}</div></article>`}).join(''):`<div class="empty">${beats.length?'No beats match.':'No saved beats yet — make one and save it.'}</div>`}
+  $('#beatList').innerHTML=list.length?list.map(b=>{const kit=packs.find(p=>p.id===b.kit);return `<article class="beat"><div><h3>${esc(b.name)}</h3><div class="note">${esc(b.bpm)} BPM · ${kit?esc(kit.name):'synth drums'} · ${byline(b.by,b.byName)} · ${new Date(ms(b.at)).toLocaleDateString()}</div></div><div class="row"><button class="btn sm" data-load="${esc(b.id)}">Load</button>${commentBtn('beat',b.id)}${reportBtn('beat',b.id,b.by,b.name)}${canDelete(b.by)?`<button class="btn alt sm danger" data-bdel="${esc(b.id)}">Delete</button>`:''}</div>${threadHTML('beat',b.id,b.by)}</article>`}).join(''):`<div class="empty">${beats.length?'No beats match.':'No saved beats yet — make one and save it.'}</div>`}
 $('#beatQ').addEventListener('input',renderBeats);
 $('#beatList').addEventListener('click',async e=>{const l=e.target.closest('[data-load]'),d=e.target.closest('[data-bdel]');
   if(l){const b=beats.find(x=>x.id===l.dataset.load);if(b)loadBeat(b)}
@@ -143,7 +145,7 @@ const wantKit=new URLSearchParams(location.search).get('kit');let kitTried=false
 const wantBeat=new URLSearchParams(location.search).get('beat');let beatTried=false,beatsLoaded=false,packsLoaded=false;
 function tryBeat(){if(!wantBeat||beatTried||!beatsLoaded||!packsLoaded)return;const b=beats.find(x=>x.id===wantBeat);beatTried=true;if(b)loadBeat(b);else toast('That beat was deleted')}
 onUser(()=>renderBeats());
-onProfiles(renderBeats);
+onProfiles(renderBeats);onComments(renderBeats);
 if(!fbOk){$('#beatList').innerHTML='<div class="empty">Firebase isn’t configured yet.</div>';$('#kit').disabled=true}
 else{
   sub(query(collection(db,'packs'),orderBy('at','desc'),limit(300)),v=>{packs=v;packsLoaded=true;renderKitSelect();renderBeats();tryBeat();if(wantKit&&!kitTried&&packs.some(p=>p.id===wantKit)){kitTried=true;loadKit(wantKit)}},null,'library');

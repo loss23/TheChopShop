@@ -1,15 +1,15 @@
 // Firebase setup, auth state and the nav Sign in button.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, where, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot, query, orderBy, limit, where, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getAnalytics, isSupported } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js';
 import { firebaseConfig } from '../firebase-config.js';
 import { toast } from './core.js';
 
-export { collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, where, serverTimestamp, writeBatch };
+export { collection, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot, query, orderBy, limit, where, serverTimestamp, writeBatch };
 export const fbOk=!!(firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('YOUR_'));
 export let db=null,auth=null;
-export const state={me:null,uid:null,admin:false,ready:false};
+export const state={me:null,uid:null,admin:false,banned:false,ready:false};
 const listeners=new Set();
 export const onUser=cb=>{listeners.add(cb);if(state.ready)cb(state)};
 
@@ -17,8 +17,11 @@ if(fbOk){
   const app=initializeApp(firebaseConfig);db=getFirestore(app);auth=getAuth(app);
   isSupported().then(ok=>{if(ok)getAnalytics(app)}).catch(()=>{});
   onAuthStateChanged(auth,async u=>{
-    state.me=u;state.uid=u?u.uid:null;state.admin=false;
-    if(u){try{state.admin=(await getDoc(doc(db,'admins',u.uid))).exists()}catch{}}
+    state.me=u;state.uid=u?u.uid:null;state.admin=false;state.banned=false;
+    if(u){
+      try{state.admin=(await getDoc(doc(db,'admins',u.uid))).exists()}catch{}
+      try{state.banned=(await getDoc(doc(db,'banned',u.uid))).exists()}catch{}
+    }
     state.ready=true;listeners.forEach(f=>f(state));
   });
 }else{state.ready=true}
@@ -32,5 +35,5 @@ export const sub=(q,set,el,label)=>{
   const t=setTimeout(()=>{if(el)el.innerHTML=`<div class="empty">Can’t reach the ${label} yet.</div>`},10000);
   onSnapshot(q,s=>{clearTimeout(t);set(s.docs.map(d=>({id:d.id,...d.data()})))},err=>{clearTimeout(t);console.error(err);if(el)el.innerHTML=`<div class="empty">The ${label} isn’t available right now.</div>`});
 };
-export const needSignIn=el=>{el.textContent=fbOk?'Sign in with Google first (top right).':'Firebase isn’t configured yet.'};
+export const needSignIn=el=>{el.textContent=!fbOk?'Firebase isn’t configured yet.':state.banned?'Your account has been suspended from posting.':'Sign in with Google first (top right).'};
 export const canDelete=by=>!!state.uid&&(by===state.uid||state.admin);

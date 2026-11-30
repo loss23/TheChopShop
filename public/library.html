@@ -18,7 +18,7 @@
 <body data-ch="04" data-tape="LIBRARY">
 <nav class="top"><div class="wrap">
 <a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a>
-<div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html">Find owners</a><a class="l" href="library.html" aria-current="page">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html">Beat maker</a></div>
+<div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html">Find owners</a><a class="l" href="library.html" aria-current="page">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html">Beat maker</a><a class="l" href="charts.html">Charts</a></div>
 <div class="navuser" id="navUser"></div>
 </div></nav>
 <main>
@@ -28,16 +28,48 @@
 <div class="drop" id="drop" tabindex="0" role="button"><b>Drop an audio file here</b> or click to choose one<br><span class="note">WAV, MP3, AIFF, FLAC, M4A — decoded right in your browser</span></div>
 <input type="file" id="file" accept="audio/*" hidden>
 <div id="chopper" hidden>
-<div class="row" style="margin-top:14px">
-<label for="nSlices" style="margin:0">Slices</label>
-<select id="nSlices" style="width:auto"><option>4</option><option selected>8</option><option>12</option><option>16</option></select>
-<button class="btn alt sm" type="button" id="snap">Snap cuts to transients</button>
-<button class="btn alt sm" type="button" id="reset">Even slices</button>
-<span class="note" id="fileInfo"></span>
+<div class="chophead"><div><span class="fileinfo" id="fileInfo"></span><span class="note" id="acInfo"></span></div><button class="btn alt sm" id="newFile" type="button">Load another file</button></div>
+
+<div class="autochop">
+<div class="acrow">
+<span class="aclabel">Auto-chop</span>
+<div class="seg" role="group" aria-label="Auto-chop mode">
+<button type="button" data-mode="transient" aria-pressed="true">Transients</button><button type="button" data-mode="grid" aria-pressed="false">Beat grid</button><button type="button" data-mode="equal" aria-pressed="false">Equal</button><button type="button" data-mode="silence" aria-pressed="false">Silence</button>
 </div>
-<div class="wave" id="wave"><canvas id="waveC"></canvas></div>
-<p class="note">Click the waveform to add a cut; click right on a cut to remove it. Keys 1–9, 0, Q–Y play pads. Pads up to 5 seconds save to the library at full CD sample rate; longer ones are trimmed.</p>
+</div>
+<div class="acrow acset" data-for="transient">
+<div class="ctl"><label for="sens">Sensitivity <span id="sensV">60</span></label><input id="sens" type="range" min="1" max="100" value="60"></div>
+<div class="ctl"><label for="maxS">Max slices</label><select id="maxS"><option>4</option><option>8</option><option>12</option><option selected>16</option></select></div>
+<p class="note">Cuts land on drum hits and note attacks. Raise sensitivity to catch softer hits.</p>
+</div>
+<div class="acrow acset" data-for="grid" hidden>
+<div class="ctl"><label for="gBpm">BPM</label><div class="row nowrap"><input id="gBpm" type="number" min="50" max="220" step="0.1" inputmode="decimal"><button class="btn alt sm" id="detect" type="button">Detect</button></div></div>
+<div class="ctl"><label for="gDiv">Slice every</label><select id="gDiv"><option value="4">Bar</option><option value="2">2 beats</option><option value="1" selected>Beat</option><option value="0.5">1/8 note</option><option value="0.25">1/16 note</option></select></div>
+<label class="chk ctl"><input type="checkbox" id="gAlign" checked> Start the grid on the first hit</label>
+</div>
+<div class="acrow acset" data-for="equal" hidden>
+<div class="ctl"><label for="nSlices">Slices</label><select id="nSlices"><option>2</option><option>4</option><option>6</option><option selected>8</option><option>12</option><option>16</option></select></div>
+<p class="note">Splits the file into equal lengths — good for loops that are already in time.</p>
+</div>
+<div class="acrow acset" data-for="silence" hidden>
+<div class="ctl"><label for="thr">Silence below <span id="thrV">-40 dB</span></label><input id="thr" type="range" min="-60" max="-20" value="-40"></div>
+<div class="ctl"><label for="gap">Shortest gap</label><select id="gap"><option value="40">40 ms</option><option value="80">80 ms</option><option value="150" selected>150 ms</option><option value="300">300 ms</option></select></div>
+<p class="note">Splits wherever the sound drops out — good for one-shots, vocal phrases and sample packs.</p>
+</div>
+</div>
+
+<div class="wavebar">
+<span class="row"><button class="btn sm" id="playAll" type="button">▶ Play all</button><button class="btn alt sm" id="stopAll" type="button">■ Stop</button></span>
+<span class="row"><button class="btn alt sm" id="zOut" type="button" aria-label="Zoom out">−</button><button class="btn alt sm" id="zIn" type="button" aria-label="Zoom in">+</button><button class="btn alt sm" id="zFit" type="button">Fit</button></span>
+<span class="row"><button class="btn alt sm" id="undo" type="button" title="Undo (Ctrl+Z)">↶ Undo</button><button class="btn alt sm" id="clearCuts" type="button">Clear cuts</button><label class="chk sm"><input type="checkbox" id="zc" checked> Snap to zero crossings</label></span>
+</div>
+<div class="wave" id="wave" tabindex="0" aria-label="Waveform. Double-click to add a cut."><canvas id="waveC"></canvas></div>
+<div class="overview" id="ov" aria-hidden="true"><canvas id="ovC"></canvas></div>
+<p class="note wavehelp">Click a slice to hear it · <b>double-click</b> to add a cut · <b>drag</b> a cut to move it · <b>right-click</b> or drag it off the wave to remove it · <b>Ctrl/⌘ + scroll</b> to zoom, <b>Shift + scroll</b> to pan.</p>
+
 <div class="pads" id="pads"></div>
+<div class="inspector" id="insp"></div>
+<p class="note">Keys: <b>1–9, 0, Q–Y</b> play pads · <b>←/→</b> select · <b>Space</b> play selected · <b>S</b> split · <b>Delete</b> merge with previous · <b>R</b> reverse · <b>L</b> loop · <b>Ctrl+Z</b> undo.</p>
 <h3 style="margin-top:24px">Save this kit to the library</h3>
 <form class="form" id="kitForm">
 <div><label for="kName">Kit name</label><input id="kName" required maxlength="60"></div>
@@ -46,6 +78,7 @@
 <div><label for="kKey">Key</label><input id="kKey" maxlength="12" placeholder="e.g. F minor"></div>
 <div><label for="kRights">Rights</label><select id="kRights"><option value="original">Original — I made/recorded it</option><option value="royalty-free">From a royalty-free / pre-cleared source</option><option value="cleared">Cleared — I hold a license to share it</option></select></div>
 <div><label for="kTags">Tags</label><input id="kTags" maxlength="80" placeholder="drums, soul, keys"></div>
+<div class="full row expopts"><label class="chk"><input type="checkbox" id="xTrim" checked> Trim silence from each chop</label><label class="chk"><input type="checkbox" id="xNorm" checked> Normalize each chop’s volume</label></div>
 <label class="chk full"><input type="checkbox" id="kOk"> I made these sounds or have the right to share them for others to use. No ripped copyrighted records.</label>
 <div class="full row"><button class="btn" type="submit" id="kSave">Save kit to library</button><span class="note" id="kMsg"></span></div>
 </form>
@@ -53,14 +86,14 @@
 </div>
 <div class="libhead">
 <h3 style="margin:0">Shared kits</h3>
-<div class="row"><input id="libQ" placeholder="Search kits, tags, keys"><select id="libR" style="width:auto"><option value="">All rights</option><option value="original">Original</option><option value="royalty-free">Royalty-free</option><option value="cleared">Cleared</option></select></div>
+<div class="row"><input id="libQ" placeholder="Search kits, tags, keys"><select id="libS" style="width:auto" aria-label="Sort kits"><option value="new">Newest</option><option value="week">Top this week</option><option value="all">Top all time</option></select><select id="libR" style="width:auto"><option value="">All rights</option><option value="original">Original</option><option value="royalty-free">Royalty-free</option><option value="cleared">Cleared</option></select></div>
 </div>
 <div class="packs" id="packs"><div class="empty">Loading the library…</div></div>
 </div></section>
 </main>
 <footer class="band"><div class="wrap foot">
 <div><a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
-<nav class="footlinks" aria-label="Site"><a href="profile.html">Profile</a><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a></nav>
+<nav class="footlinks" aria-label="Site"><a href="profile.html">Profile</a><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a><a href="charts.html">Charts</a></nav>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="js/vhs.js"></script>

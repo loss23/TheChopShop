@@ -7,7 +7,9 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
     function str(v, max) { return v is string && v.size() <= max; }
-    function ownsNew() { return signedIn() && request.resource.data.by == request.auth.uid; }
+    // Banned accounts can still sign in and delete their own things, but can't post anything new.
+    function active() { return signedIn() && !exists(/databases/$(database)/documents/banned/$(request.auth.uid)); }
+    function ownsNew() { return active() && request.resource.data.by == request.auth.uid; }
     function ownsOld() { return signedIn() && (resource.data.by == request.auth.uid || isAdmin()); }
 
     // Kits in the sample library: anyone can browse, signed-in users add their own.
@@ -58,11 +60,43 @@ service cloud.firestore {
     // Props: one doc per (flip, user), id = <flipId>_<uid>.
     match /props/{id} {
       allow read: if true;
-      allow create: if signedIn()
+      allow create: if active()
         && request.resource.data.keys().hasOnly(['flipId','uid'])
         && request.resource.data.uid == request.auth.uid
         && id == request.resource.data.flipId + '_' + request.auth.uid;
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Props on kits (powers the weekly Chop charts). One per (kit, user): id = <kitId>_<uid>. No props on your own kit.
+    match /kitvotes/{id} {
+      allow read: if true;
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['kitId','uid','at'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.kitId + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/packs/$(request.resource.data.kitId))
+        && get(/databases/$(database)/documents/packs/$(request.resource.data.kitId)).data.by != request.auth.uid
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Comments on kits and beats. Authors, the item's owner and admins can delete them.
+    match /comments/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['type','targetId','text','by','byName','at'])
+        && request.resource.data.type in ['kit', 'beat']
+        && str(request.resource.data.targetId, 64)
+        && ((request.resource.data.type == 'kit' && exists(/databases/$(database)/documents/packs/$(request.resource.data.targetId)))
+            || (request.resource.data.type == 'beat' && exists(/databases/$(database)/documents/beats/$(request.resource.data.targetId))))
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+        && str(request.resource.data.byName, 60)
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.by == request.auth.uid || isAdmin()
+        || (resource.data.type == 'kit' && get(/databases/$(database)/documents/packs/$(resource.data.targetId)).data.by == request.auth.uid)
+        || (resource.data.type == 'beat' && get(/databases/$(database)/documents/beats/$(resource.data.targetId)).data.by == request.auth.uid));
     }
 
     // Saved beats from the beat maker. pattern/vols are maps keyed by row id (kick, snare, c0…c7).
@@ -85,7 +119,7 @@ service cloud.firestore {
     // Public profiles. Doc id = the user's auth uid. The username must be claimed in /usernames.
     match /users/{uid} {
       allow read: if true;
-      allow create, update: if signedIn() && request.auth.uid == uid
+      allow create, update: if active() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['username','name','avatar','updatedAt'])
         && request.resource.data.username is string
         && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
@@ -96,25 +130,57 @@ service cloud.firestore {
             || request.resource.data.avatar.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
             || request.resource.data.avatar.matches('^https://[a-z0-9-]+[.]googleusercontent[.]com/.*'))
         && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
+      allow delete: if isAdmin();   // admins can reset a profile
     }
 
     // Username claims: doc id = lowercase handle, so each handle can only exist once.
     match /usernames/{handle} {
       allow read: if true;
-      allow create: if signedIn() && handle.matches('^[a-z0-9_]{3,20}$')
+      allow create: if active() && handle.matches('^[a-z0-9_]{3,20}$')
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid;
       // re-claiming a handle you already own is fine; taking someone else's is not
       allow update: if signedIn() && resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
     }
 
-    // Moderators: add a doc with your UID as its ID in the Firebase console.
+    // Reports from users. One per (item, reporter): id = <type>_<target>_<uid>. Only admins (and the reporter) can read them.
+    match /reports/{id} {
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['type','target','owner','label','reason','note','by','status','at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.type in ['kit', 'flip', 'beat', 'user']
+        && str(request.resource.data.target, 128) && str(request.resource.data.owner, 128)
+        && id == request.resource.data.type + '_' + request.resource.data.target + '_' + request.auth.uid
+        && request.resource.data.reason in ['uncleared', 'rights-label', 'offensive', 'spam', 'other']
+        && str(request.resource.data.note, 500) && str(request.resource.data.label, 80)
+        && request.resource.data.status == 'open'
+        && request.resource.data.at == request.time;
+      allow read: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'action', 'resolvedBy', 'resolvedAt'])
+        && request.resource.data.status in ['open', 'removed', 'dismissed'];
+      allow delete: if isAdmin();
+    }
+
+    // Banned accounts (doc id = uid). Admins manage; a banned user can see their own ban.
+    match /banned/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['by', 'reason', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && str(request.resource.data.reason, 300);
+      allow delete: if isAdmin();
+    }
+
+    // Admins (doc id = uid). The first admin is added by hand in the Firebase console;
+    // after that, admins can add and remove other admins from the site's Admin page.
     match /admins/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['by', 'at']) && request.resource.data.by == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
   }
 }

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charts · The Chop Shop</title>
+<meta name="description" content="The best chops of the week on The Chop Shop, ranked by props.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3b2416">
+<meta property="og:image" content="icon-512.png">
+</head>
+<body data-ch="08" data-tape="CHARTS">
+<nav class="top"><div class="wrap">
+<a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a>
+<div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html">Find owners</a><a class="l" href="library.html">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html">Beat maker</a><a class="l" href="charts.html" aria-current="page">Charts</a></div>
+<div class="navuser" id="navUser"></div>
+</div></nav>
+<main>
+<header class="pagehead"><div class="wrap"><h1>Chop charts</h1><p>The most-propped kits in the library. A fresh chart starts every Monday at 00:00 UTC — give props to the chops you love in the <a href="library.html">library</a>.</p></div></header>
+<section class="band"><div class="wrap">
+<div class="chartbar">
+<div class="tabs" role="tablist"><button class="tab" role="tab" data-mode="week" aria-selected="true">Weekly</button><button class="tab" role="tab" data-mode="all" aria-selected="false">All time</button></div>
+<div class="row weeknav"><button class="btn sm alt" id="prevWk" type="button" aria-label="Previous week">◀ Prev</button><span id="weekLabel" class="weeklabel">This week</span><button class="btn sm alt" id="nextWk" type="button" aria-label="Next week">Next ▶</button></div>
+</div>
+<div class="chartgrid">
+<ol class="chart" id="chart"><li class="empty">Loading the charts…</li></ol>
+<aside class="card side">
+<h2 class="h2s">Top producers</h2>
+<p class="note">Total props on each producer’s kits for the same period.</p>
+<ol class="producers" id="producers"></ol>
+<h3 style="margin-top:22px">How the charts work</h3>
+<ul class="note howto"><li>Each signed-in producer can give a kit one prop. You can’t prop your own.</li><li>Weekly charts count props given that week, so older kits can climb back up.</li><li>▲▼ shows movement since the previous week. NEW means it wasn’t charting last week.</li></ul>
+</aside>
+</div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap foot">
+<div><a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site"><a href="profile.html">Profile</a><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a><a href="charts.html">Charts</a></nav>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/vhs.js"></script>
+<script type="module" src="js/profiles.js"></script>
+<script type="module" src="js/charts.js"></script>
+</body>
+</html>
