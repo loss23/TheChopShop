@@ -1,13 +1,13 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201h';
-import { saveBtn } from './social.js?v=20261201h';
-import { markStep } from './progress.js?v=20261201h';
-import { reportBtn } from './report.js?v=20261201h';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201i';
+import { saveBtn } from './social.js?v=20261201i';
+import { markStep } from './progress.js?v=20261201i';
+import { reportBtn } from './report.js?v=20261201i';
 // Beat maker: 16-step sequencer with synth drums + chop rows from a library kit.
-import { $, esc, toast, PADC, ms, download } from './core.js?v=20261201h';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201h';
-import { deleteBeat } from './content.js?v=20261201h';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201h';
-import { ac, getChop, floatToPCM, wav, zip, SR } from './audio.js?v=20261201h';
+import { $, esc, toast, PADC, ms, download } from './core.js?v=20261201i';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201i';
+import { deleteBeat } from './content.js?v=20261201i';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201i';
+import { ac, getChop, floatToPCM, wav, zip, SR } from './audio.js?v=20261201i';
 
 const STEPS=16;
 const DRUMS=[

@@ -1,14 +1,14 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201h';
-import { saveBtn } from './social.js?v=20261201h';
-import { takeHandoff } from './handoff.js?v=20261201h';
-import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261201h';
-import { reportBtn } from './report.js?v=20261201h';
-import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261201h';
-import { byline, onProfiles } from './profiles.js?v=20261201h';
-import { deleteKit } from './content.js?v=20261201h';
-import { db, fbOk, state, onUser, sub, canDelete, collection, query, orderBy, limit } from './fb.js?v=20261201h';
-import { playBuf, wav, zip, getChop } from './audio.js?v=20261201h';
-import { loadFile as load } from './chopper.js?v=20261201h';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201i';
+import { saveBtn } from './social.js?v=20261201i';
+import { takeHandoff } from './handoff.js?v=20261201i';
+import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261201i';
+import { reportBtn } from './report.js?v=20261201i';
+import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261201i';
+import { byline, onProfiles } from './profiles.js?v=20261201i';
+import { deleteKit } from './content.js?v=20261201i';
+import { db, fbOk, state, onUser, sub, canDelete, collection, query, orderBy, limit } from './fb.js?v=20261201i';
+import { playBuf, wav, zip, getChop } from './audio.js?v=20261201i';
+import { loadFile as load } from './chopper.js?v=20261201i';
 
 let packs=[];
 /* ---------- library ---------- */

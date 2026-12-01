@@ -36,6 +36,7 @@ public/
   js/fb.js            Firebase init, Google sign-in, nav button
   js/audio.js         audio + WAV/ZIP helpers, chop loading
   js/chopper.js       the sample chopper: free chops, pads, per-pad sound, MIDI, export
+  js/socials.js       social links: platforms, parsing pasted links, profile buttons
   js/simfeat.js       sound fingerprints + similarity (Find similar)
   js/similar.js       the Find similar page
   js/profiles.js      usernames, profile pictures, nav user chip, edit-profile dialog
@@ -100,6 +101,17 @@ Every push to `main` deploys `public/` to GitHub Pages automatically. The Fireba
 - Usernames are enforced as unique by the `usernames` collection in `firestore.rules`.
 - Uploaded pictures are cropped to 160×160 and stored on the profile document, so Cloud Storage isn't needed.
 - The site loads every profile once per visit, which is fine for a small community.
+
+## Social links
+
+Users add Instagram, TikTok, YouTube, X, SoundCloud, Spotify, Apple Music, Bandcamp, BeatStars, Twitch, Discord and a website from **Edit profile → Social links**. They can type a username or paste a profile link, and the link is reduced to the handle.
+
+- **Where they show:** as buttons on the profile page and, in compact form, on the seller view of the Beat market.
+- **Discord:** has no public profile URL, so its button copies the username instead.
+- **Storage:** only the handle or ID per platform is stored (`users/{uid}.links`). The site builds the real URL itself, so a link labelled Instagram always goes to instagram.com.
+- **Validation:** `firestore.rules` checks each platform's pattern (`okLinks`). Links open with `rel="noopener nofollow ugc me"`.
+- **Not verified:** a static site can't confirm someone owns an account without a server-side OAuth flow per platform. The form says so.
+- **Setup:** republish `firestore.rules` after updating, or saving a profile with links will be refused.
 
 ## Admins and moderation
 

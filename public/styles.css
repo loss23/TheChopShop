@@ -974,3 +974,18 @@ details.wavehelp summary{cursor:pointer;font-weight:700;font-size:14px;color:var
 .simscore{text-align:right;min-width:72px}.simscore b{font:400 30px VT323,monospace;color:var(--cream)}.simscore i{display:block;height:5px;border-radius:99px;margin-top:2px;background:linear-gradient(90deg,var(--yel) var(--m),var(--dline) var(--m))}
 .simact{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:6px}
 @media (max-width:560px){.simcard{grid-template-columns:auto 1fr}.simscore{grid-column:2;text-align:left;display:flex;align-items:center;gap:10px}.simscore i{flex:1;max-width:160px}.simact{grid-column:1 / -1}}
+
+/* social links */
+.slinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.slink{display:inline-flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper,#fff7e8);color:var(--ink);text-decoration:none;font:inherit;cursor:pointer;transition:transform .1s,border-color .1s}
+.slink:hover{border-color:var(--ink);transform:translateY(-1px)}.slink:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.stag{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 5px;border-radius:8px;background:var(--ink);color:var(--cream,#fff7e8);font:800 11px 'Work Sans',sans-serif;letter-spacing:.04em}
+.slabel{display:flex;flex-direction:column;line-height:1.15;text-align:left}.slabel b{font-size:13px}.slabel em{font-style:normal;font-size:12px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgo{font-size:13px;color:var(--mute)}
+.slinks.compact{display:inline-flex;margin:0 0 0 10px;vertical-align:middle}.slinks.compact .slink{padding:3px 8px 3px 3px}.slinks.compact .stag{height:22px;min-width:26px}
+.slinked details{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}.slinked summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.slgrid{display:grid;gap:8px;margin-top:6px}
+.slrow{display:grid;grid-template-columns:auto 96px 1fr;gap:4px 10px;align-items:center;margin:0}
+.slrow .slname{font-weight:700;font-size:14px}.slrow input{min-height:38px;padding:6px 10px}.slrow input.bad{border-color:#c0392b}
+.slok{grid-column:3;font-size:12px;color:#2e7d32;min-height:0}.slok:empty{display:none}.slok.err{color:#c0392b}
+@media (max-width:520px){.slrow{grid-template-columns:auto 1fr}.slrow input,.slok{grid-column:1 / -1}}

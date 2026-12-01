@@ -1,7 +1,8 @@
 // User profiles: unique @username, display name, profile picture, and the verified-seller badge.
 // The nav user area (bell, menu) lives in navuser.js.
-import { $, esc, toast, modal, PADC } from './core.js?v=20261201h';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from './fb.js?v=20261201h';
+import { $, esc, toast, modal, PADC } from './core.js?v=20261201i';
+import { linksEditor } from './socials.js?v=20261201i';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from './fb.js?v=20261201i';
 
 export const profiles=new Map();
 let loaded=false;const subs=new Set();
@@ -52,6 +53,7 @@ export async function editProfile({first=false}={}){
       <span class="note">3–20 characters: lowercase letters, numbers, underscores. Shown on everything you post.</span></div>
     <div><label for="pName">Display name (optional)</label><input id="pName" maxlength="40"></div>
     <p class="note perr" role="alert"></p>`;
+  const ed=linksEditor(cur.links);f.insertBefore(ed,f.querySelector('.perr'));
   const prev=f.querySelector('.pic-prev'),err=f.querySelector('.perr'),u=f.querySelector('#pUser'),n=f.querySelector('#pName');
   const showPic=()=>{prev.innerHTML=pic?`<img class="av xl" src="${esc(pic)}" alt="" referrerpolicy="no-referrer">`:`<span class="av xl" style="--c:${PADC[hash(state.uid)%PADC.length]}">${esc((n.value||u.value||'?').charAt(0).toUpperCase())}</span>`};
   u.value=suggest;n.value=cur.name||state.me.displayName||'';showPic();
@@ -61,11 +63,12 @@ export async function editProfile({first=false}={}){
   f.querySelector('[data-x]').addEventListener('click',()=>{pic='';showPic()});
   return modal({title:first?'Pick your username':'Edit profile',body:f,ok:'Save profile',cancel:first?'Later':'Cancel',setup:{validate:async()=>{
     const h=u.value.trim();if(!HANDLE.test(h)){err.textContent='Usernames need 3–20 lowercase letters, numbers or underscores.';return false}
+    const lr=ed.read();if(lr.error){err.textContent=lr.error;return false}
     try{
       if(h!==cur.username){const taken=await getDoc(doc(db,'usernames',h));if(taken.exists()&&taken.data().uid!==state.uid){err.textContent=`@${h} is taken — try another.`;return false}}
       const b=writeBatch(db);
       if(h!==cur.username){b.set(doc(db,'usernames',h),{uid:state.uid});if(cur.username)b.delete(doc(db,'usernames',cur.username))}
-      b.set(doc(db,'users',state.uid),{username:h,name:n.value.trim().slice(0,40),avatar:pic||'',updatedAt:serverTimestamp()});
+      b.set(doc(db,'users',state.uid),{username:h,name:n.value.trim().slice(0,40),avatar:pic||'',links:lr.links,updatedAt:serverTimestamp()});
       await b.commit();toast('Profile saved');return true;
     }catch(x){console.error(x);err.textContent='Couldn’t save ('+(x?.code||'error')+'). If this keeps happening, republish firestore.rules.';return false}
   }}});

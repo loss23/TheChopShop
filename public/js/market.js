@@ -1,14 +1,15 @@
 // Beat market: producers sell beats outright — one buyer, full rights, sale final — with a 30-second preview.
 // Buyers pay on the seller's own checkout page (Stripe, PayPal, Gumroad, BeatStars…). The Chop Shop never handles money.
-import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201h';
-import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment } from './fb.js?v=20261201h';
-import { saveBtn } from './social.js?v=20261201h';
-import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261201h';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201h';
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201h';
-import { reportBtn } from './report.js?v=20261201h';
-import { deleteListing } from './content.js?v=20261201h';
-import { analyze } from './analyze.js?v=20261201h';
+import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201i';
+import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment } from './fb.js?v=20261201i';
+import { saveBtn } from './social.js?v=20261201i';
+import { byline, ensureProfile, onProfiles, profiles } from './profiles.js?v=20261201i';
+import { linksHTML } from './socials.js?v=20261201i';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201i';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201i';
+import { reportBtn } from './report.js?v=20261201i';
+import { deleteListing } from './content.js?v=20261201i';
+import { analyze } from './analyze.js?v=20261201i';
 
 export const PAY_RE=/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com|(www\.)?paypal\.com|paypal\.me|([a-z0-9-]+\.)?gumroad\.com|(www\.)?beatstars\.com|(www\.)?airbit\.com|payhip\.com|ko-fi\.com|(www\.)?buymeacoffee\.com|[a-z0-9-]+\.lemonsqueezy\.com|([a-z0-9-]+\.)?bandcamp\.com)(\/[^\s]*)?$/i;
 const PSR=22050,PMAX=30,PART=200000;
@@ -48,7 +49,7 @@ function render(){
   let list=listings.filter(l=>(showSold||l.status!=='sold')&&(!g||l.genre===g)&&(!mx||priceOf(l)<=mx)&&(!filterMine||l.by===state.uid)&&(!seller||l.by===seller)
     &&(!qv||[l.title,l.genre,l.key,(l.tags||[]).join(' '),l.byName,l.desc].join(' ').toLowerCase().includes(qv)));
   if(so==='low')list.sort((a,b)=>priceOf(a)-priceOf(b));else if(so==='high')list.sort((a,b)=>priceOf(b)-priceOf(a));
-  $('#mSeller').hidden=!seller;if(seller)$('#mSellerName').innerHTML=byline(seller);
+  $('#mSeller').hidden=!seller;if(seller)$('#mSellerName').innerHTML=byline(seller)+linksHTML(profiles.get(seller)?.links,{compact:true});
   $('#mCount').textContent=`${list.length} beat${list.length===1?'':'s'}`;
   $('#listings').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${listings.length?'No beats match those filters.':'No beats for sale yet. List the first one below.'}</div>`;
   if(focusId){const el=document.getElementById('L-'+focusId);if(el){el.scrollIntoView({block:'center'});focusId=''}}

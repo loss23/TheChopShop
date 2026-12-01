@@ -178,10 +178,27 @@ service cloud.firestore {
     }
 
     // Public profiles. Doc id = the user's auth uid. The username must be claimed in /usernames.
+    // Social links on profiles: a handle/ID per platform (the site builds the URL), same patterns as js/socials.js
+    function okLinks(l) {
+      return l is map && l.keys().hasOnly(['instagram','tiktok','youtube','x','soundcloud','spotify','applemusic','bandcamp','beatstars','twitch','discord','website'])
+        && (!('instagram' in l) || l.instagram.matches('^[a-z0-9._]{1,30}$'))
+        && (!('tiktok' in l) || l.tiktok.matches('^[a-z0-9._]{2,24}$'))
+        && (!('youtube' in l) || l.youtube.matches('^(UC[A-Za-z0-9_-]{22}|[A-Za-z0-9._-]{3,30})$'))
+        && (!('x' in l) || l.x.matches('^[A-Za-z0-9_]{1,15}$'))
+        && (!('soundcloud' in l) || l.soundcloud.matches('^[a-z0-9_-]{3,25}$'))
+        && (!('spotify' in l) || l.spotify.matches('^[A-Za-z0-9]{22}$'))
+        && (!('applemusic' in l) || l.applemusic.matches('^[a-z]{2}/[0-9]{3,15}$'))
+        && (!('bandcamp' in l) || l.bandcamp.matches('^[a-z0-9-]{2,40}$'))
+        && (!('beatstars' in l) || l.beatstars.matches('^[a-z0-9_-]{2,40}$'))
+        && (!('twitch' in l) || l.twitch.matches('^[a-z0-9_]{4,25}$'))
+        && (!('discord' in l) || l.discord.matches('^[a-z0-9_.]{2,32}$'))
+        && (!('website' in l) || (l.website.size() <= 200 && l.website.matches('^https://[A-Za-z0-9.-]+[.][A-Za-z]{2,}(/[^ "<>]*)?$')));
+    }
     match /users/{uid} {
       allow read: if true;
       allow create, update: if active() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username','name','avatar','updatedAt'])
+        && request.resource.data.keys().hasOnly(['username','name','avatar','links','updatedAt'])
+        && (!('links' in request.resource.data) || okLinks(request.resource.data.links))
         && request.resource.data.username is string
         && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid

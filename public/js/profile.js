@@ -1,11 +1,12 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201h';
-import { followBtn, onSocial } from './social.js?v=20261201h';
-import { reportBtn } from './report.js?v=20261201h';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201i';
+import { followBtn, onSocial } from './social.js?v=20261201i';
+import { reportBtn } from './report.js?v=20261201i';
+import { linksHTML } from './socials.js?v=20261201i';
 // Profile page: profile.html (you) or profile.html?u=<uid> (anyone). Lists their kits, flips and beats.
-import { $, esc, ms } from './core.js?v=20261201h';
-import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js?v=20261201h';
-import { profiles, onProfiles, avatar, editProfile, isVerified } from './profiles.js?v=20261201h';
-import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261201h';
+import { $, esc, ms } from './core.js?v=20261201i';
+import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js?v=20261201i';
+import { profiles, onProfiles, avatar, editProfile, isVerified } from './profiles.js?v=20261201i';
+import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261201i';
 
 const param=new URLSearchParams(location.search).get('u');
 let uid=null,kits=[],flips=[],beats=[],followers=0,followingN=0,solved=0,unsubs=[];
@@ -37,7 +38,7 @@ function render(){
   box.innerHTML=`<div class="phead">
       ${avatar(uid,p.name||fallback,'xl')}
       <div class="pinfo"><h2>${p.username?'@'+esc(p.username):esc(fallback||'Unnamed producer')}${isVerified(uid)?' <span class="vbadge" title="Verified seller" aria-label="Verified seller">✓</span>':''}</h2>${p.name?`<p class="pname">${esc(p.name)}</p>`:''}
-        <div class="row stats"><span><b>${kits.length}</b> kits</span><span><b>${flips.length}</b> flips</span><span><b>${beats.length}</b> beats</span><span><b>${followers}</b> followers</span><span><b>${followingN}</b> following</span>${solved?`<span title="Sample IDs they named correctly"><b>${solved}</b> IDs solved</span>`:''}</div></div>
+        <div class="row stats"><span><b>${kits.length}</b> kits</span><span><b>${flips.length}</b> flips</span><span><b>${beats.length}</b> beats</span><span><b>${followers}</b> followers</span><span><b>${followingN}</b> following</span>${solved?`<span title="Sample IDs they named correctly"><b>${solved}</b> IDs solved</span>`:''}</div>${linksHTML(p.links)||(mine?'<p class="note" style="margin:10px 0 0">Add your Instagram, YouTube, SoundCloud and more with <b>Edit profile</b>.</p>':'')}</div>
       ${mine?`<div class="row pact"><button class="btn" id="pEdit" type="button">Edit profile</button><a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">My beats for sale</a><button class="btn alt" id="pOut" type="button">Sign out</button></div>`:`<div class="row pact">${followBtn(uid,p.username?'@'+p.username:(fallback||''))}<a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">Beats for sale</a>${reportBtn('user',uid,uid,p.username?'@'+p.username:(fallback||''))}</div>`}
     </div>
     ${mine&&!p.username?'<div class="status warn-box">You haven’t picked a username yet. Your posts show your Google name until you do.</div>':''}

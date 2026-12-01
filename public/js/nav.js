@@ -1,2 +1,2 @@
 // Pages with no page-specific script.
-import './profiles.js?v=20261201h';
+import './profiles.js?v=20261201i';
