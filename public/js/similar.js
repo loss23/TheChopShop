@@ -1,11 +1,11 @@
 // Find similar sounds: fingerprint an uploaded sample (or one of its hits) and rank the shared library's chops,
 // or the user's own folder of sounds, by how close they sound.
-import { $, esc, toast, download } from './core.js?v=20261201i';
-import { db, fbOk, collection, query, orderBy, limit, getDocs } from './fb.js?v=20261201i';
-import { ac, getChop, wav, playBuf } from './audio.js?v=20261201i';
-import { putHandoff, takeHandoff } from './handoff.js?v=20261201i';
-import { handleOf } from './profiles.js?v=20261201i';
-import { FV, fingerprint, monoOf, monoOfPCM, describe, compare, PRESETS, hitsOf, slice, SR_F } from './simfeat.js?v=20261201i';
+import { $, esc, toast, download } from './core.js?v=20261201j';
+import { db, fbOk, collection, query, orderBy, limit, getDocs } from './fb.js?v=20261201j';
+import { ac, getChop, wav, playBuf } from './audio.js?v=20261201j';
+import { putHandoff, takeHandoff } from './handoff.js?v=20261201j';
+import { handleOf } from './profiles.js?v=20261201j';
+import { FV, fingerprint, monoOf, monoOfPCM, describe, compare, PRESETS, hitsOf, slice, SR_F } from './simfeat.js?v=20261201j';
 
 const SCAN_CAP = 240;   // older library chops (no stored fingerprint) analysed per search; the rest next time
 const AUDIO_RE = /\.(wav|mp3|aif|aiff|flac|m4a|ogg|opus|aac)$/i;

@@ -1,16 +1,16 @@
 // Admin page: report queue, all user content, users (ban / reset profile / admin role).
-import { notify } from './notify.js?v=20261201i';
-import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261201i';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201i';
-import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261201i';
-import { deleteKit, deleteFlip, deleteBeat, deleteListing } from './content.js?v=20261201i';
-import { getChop, playBuf } from './audio.js?v=20261201i';
-import { REASONS } from './report.js?v=20261201i';
+import { notify } from './notify.js?v=20261201j';
+import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261201j';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201j';
+import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261201j';
+import { deleteKit, deleteFlip, deleteBeat, deleteListing, deleteBattle, deleteBattleEntry } from './content.js?v=20261201j';
+import { getChop, playBuf } from './audio.js?v=20261201j';
+import { REASONS } from './report.js?v=20261201j';
 
 const REASON=Object.fromEntries(REASONS);
-const TYPE_LABEL={kit:'Kit',flip:'Flip',beat:'Beat',listing:'Listing',user:'Profile',idrequest:'Sample ID request'};
+const TYPE_LABEL={kit:'Kit',flip:'Flip',beat:'Beat',listing:'Listing',user:'Profile',idrequest:'Sample ID request',battle:'Beat battle',battleentry:'Battle entry'};
 let tab=location.hash.slice(1)||'reports';
-let reports=[],packs=[],flips=[],beats=[],listings=[],idreqs=[],banned=[],admins=[],verifiedList=[],started=false;
+let battles=[],bentries=[],reports=[],packs=[],flips=[],beats=[],listings=[],idreqs=[],banned=[],admins=[],verifiedList=[],started=false;
 const date=v=>new Date(ms(v)).toLocaleDateString();
 const box=$('#admin');
 
@@ -24,11 +24,13 @@ function start(){
   w(query(collection(db,'beats'),orderBy('at','desc'),limit(500)),v=>beats=v);
   w(query(collection(db,'listings'),orderBy('at','desc'),limit(500)),v=>listings=v);
   w(query(collection(db,'idrequests'),orderBy('at','desc'),limit(300)),v=>idreqs=v);
+  w(query(collection(db,'battles'),orderBy('at','desc'),limit(300)),v=>battles=v);
+  w(query(collection(db,'battleentries'),orderBy('at','desc'),limit(500)),v=>bentries=v);
   w(collection(db,'verified'),v=>verifiedList=v);
   w(collection(db,'banned'),v=>banned=v);
   w(collection(db,'admins'),v=>admins=v);
 }
-const findItem=(type,id)=>type==='listing'?listings.find(x=>x.id===id):type==='kit'?packs.find(x=>x.id===id):type==='flip'?flips.find(x=>x.id===id):type==='beat'?beats.find(x=>x.id===id):type==='idrequest'?idreqs.find(x=>x.id===id):type==='user'?(profiles.get(id)?{id,...profiles.get(id)}:null):null;
+const findItem=(type,id)=>type==='listing'?listings.find(x=>x.id===id):type==='kit'?packs.find(x=>x.id===id):type==='flip'?flips.find(x=>x.id===id):type==='beat'?beats.find(x=>x.id===id):type==='idrequest'?idreqs.find(x=>x.id===id):type==='battle'?battles.find(x=>x.id===id):type==='battleentry'?bentries.find(x=>x.id===id):type==='user'?(profiles.get(id)?{id,...profiles.get(id)}:null):null;
 const isBanned=uid=>banned.some(b=>b.id===uid);
 const isAdminUid=uid=>admins.some(a=>a.id===uid);
 
@@ -44,6 +46,8 @@ async function removeItem(type,item,{ask=true}={}){
   if(type==='beat')return deleteBeat(item,{force:!ask});
   if(type==='listing')return deleteListing(item,{force:!ask});
   if(type==='user')return resetProfile(item.id,{ask});
+  if(type==='battle')return deleteBattle(item,{force:!ask});
+  if(type==='battleentry')return deleteBattleEntry(item,{force:!ask});
   if(type==='idrequest'){if(ask&&!await confirmDialog('Remove this Sample ID request?',`“${item.title}” and its clip will be removed.`))return false;
     try{await deleteDoc(doc(db,'idrequests',item.id));for(let i=0;i<(+item.parts||0);i++){try{await deleteDoc(doc(db,'idaudio',`${item.id}-${i}`))}catch{}}toast('Removed');return true}catch(e){toast('Couldn’t remove ('+(e?.code||'error')+')');return false}}
 }

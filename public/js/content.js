@@ -1,6 +1,6 @@
 // Delete helpers shared by the library, flips, beat maker and profile pages.
-import { toast, confirmDialog } from './core.js?v=20261201i';
-import { db, state, doc, deleteDoc } from './fb.js?v=20261201i';
+import { toast, confirmDialog } from './core.js?v=20261201j';
+import { db, state, doc, deleteDoc, collection, query, where, getDocs } from './fb.js?v=20261201j';
 
 const fail=(what,e)=>{console.error(e);toast(`Couldn’t delete ${what} (${e?.code||'error'})`)};
 
@@ -25,4 +25,22 @@ export async function deleteListing(l,{force=false}={}){
   try{await deleteDoc(doc(db,'listings',l.id))}catch(e){fail('the listing',e);return false}
   for(let i=0;i<Math.min(6,+l.parts||1);i++){try{await deleteDoc(doc(db,'listingaudio',`${l.id}-${i}`))}catch{}}
   if(!force)toast('Listing deleted');return true;
+}
+
+// Beat battles: battles/{id}, battleentries/{battle}_{uid} (+ battleaudio/{battle}_{uid}-{part}), battlevotes/{battle}_{uid}
+export async function deleteBattleEntry(e,{force=false}={}){
+  if(!force&&!await confirmDialog('Delete this entry?',`“${e.title}” will be removed from the battle${e.by===state.uid?'. You can enter again while entries are open':''}.`))return false;
+  for(let i=0;i<Math.min(8,+e.parts||1);i++){try{await deleteDoc(doc(db,'battleaudio',`${e.id}-${i}`))}catch{}}
+  try{await deleteDoc(doc(db,'battleentries',e.id))}catch(x){fail('the entry',x);return false}
+  if(!force)toast('Entry deleted');return true;
+}
+export async function deleteBattle(b,{force=false}={}){
+  if(!force&&!await confirmDialog('Delete this battle?',`“${b.title}”, its entries and its votes will be removed for everyone.`))return false;
+  try{
+    const [en,vo]=await Promise.all([getDocs(query(collection(db,'battleentries'),where('battle','==',b.id))),getDocs(query(collection(db,'battlevotes'),where('battle','==',b.id)))]);
+    for(const d of vo.docs){try{await deleteDoc(doc(db,'battlevotes',d.id))}catch{}}
+    for(const d of en.docs)await deleteBattleEntry({id:d.id,...d.data()},{force:true});
+    await deleteDoc(doc(db,'battles',b.id));
+  }catch(e){fail('the battle',e);return false}
+  if(!force)toast('Battle deleted');return true;
 }

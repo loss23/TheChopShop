@@ -37,6 +37,8 @@ public/
   js/audio.js         audio + WAV/ZIP helpers, chop loading
   js/chopper.js       the sample chopper: free chops, pads, per-pad sound, MIDI, export
   js/socials.js       social links: platforms, parsing pasted links, profile buttons
+  js/drumkits.js      synthesized drum kits for the beat maker
+  js/battles.js       beat battles
   js/simfeat.js       sound fingerprints + similarity (Find similar)
   js/similar.js       the Find similar page
   js/profiles.js      usernames, profile pictures, nav user chip, edit-profile dialog
@@ -222,6 +224,49 @@ Upload a sample and get the closest-sounding chops, from the shared library or f
 - **Each result:** shows why it matched (e.g. "Same tone · Same punch & length, but different notes"). From a result you can play it, open its kit, make a beat with it, download the WAV, or press **More like this** to search again from that sound. For your own files, **Chop it** sends the file to the chopper.
 - **Library fingerprints:** kits saved from now on store a fingerprint with each chop (`chops[].f`, about 6 KB per kit; the rules already allow it). Older chops are fingerprinted from their audio the first time someone searches, up to 240 per search, then cached in that browser's IndexedDB.
 - **From the chopper:** "Find similar ↗" in the pad editor sends the current pad, with its sound settings, to this page in a new tab.
+
+## Weekly challenge (challenge.html)
+
+Every Monday (00:00 UTC) everyone gets the same record, picked at random from [Discogs](https://www.discogs.com):
+- **How it's picked:** a sequence of release IDs, seeded by the week's date, is tried in order. The first one that fits wins, so every visitor lands on the same record. It has to be a sample-friendly release from 1950–1995 with a YouTube video:
+  - soul/funk, jazz, Latin, reggae, blues, world or soundtrack,
+  - or rock/pop with a groovy style such as psychedelic, soft rock, easy listening, library or bossa nova.
+- **Storage:** the first signed-in visitor stores the pick at `challenges/dg_<week>`, so it can't drift. No Discogs token is needed; a saved one from Crate digging just raises the rate limit.
+- **Chopping:** Discogs has no audio, so people chop the record right on the page with the YouTube cue pads, and the audio stays on YouTube.
+- **Links:** Discogs, Find the record (marketplace), and Who owns it? (clearance lookup).
+- **Clearance:** these are commercial records. Challenge entries are marked "Not cleared — practice only", and the page reminds entrants to clear the sample before releasing.
+- **Older weeks:** before December 2026 the challenge used public-domain 78s from the Internet Archive (`challenges/<week>`). They still show under Past weeks.
+
+## Beat battles (battles.html)
+
+- **Battle types:**
+  - Open battles: anyone enters.
+  - 1 vs 1 callouts: the host names a producer by @username, they get a notification and must accept before the entry deadline.
+- **Host settings:** entry period (1 day to 2 weeks), voting period (1 day to 1 week), an optional battle kit from the library ("Make a beat with the kit"), an optional sample link, and blind voting (names hidden and order shuffled until voting ends).
+- **Entries:** the best 60 seconds of an uploaded beat, volume-matched to about −14 dB RMS. They're stored like market previews: 22 kHz mono PCM across `battleaudio/{battle}_{uid}-{n}`, plus `battleentries/{battle}_{uid}`. Entries stay hidden until voting starts, and you can replace yours until entries close.
+- **Votes:** `battlevotes/{battle}_{uid}`, so one per person per battle, changeable during voting. You can't vote for yourself. Most votes wins, and ties share the win.
+- **Rules:** `firestore.rules` enforces the deadlines, who may enter, one entry and one vote each, and no self-votes. Hosts and admins can delete battles; entries and battles can be reported.
+
+## Beat maker drum kits
+
+Nine built-in kits, all synthesized in the browser with Web Audio oscillators, noise, filters and a saturation stage (`js/drumkits.js`). There are no sample files to download or license, and WAV, stem and MIDI exports work offline.
+
+| Kit | Sounds |
+|---|---|
+| Chop Shop classic | kick, snare, clap, hats |
+| 808 | boom kick, snare, clap, metallic hats, rimshot, tom, cowbell |
+| 909 House | punchy kick, snare, clap, hats, ride, crash, tom |
+| Dusty boom bap | saturated and filtered: kick, snare, rim, hats, shaker, tambourine |
+| Lo-fi tape | soft and rolled-off: kick, snare, finger snap, hats, shaker, rim |
+| Trap | 808 sub, kick, crisp snare, clap, tight hats, rim, pluck perc |
+| Latin percussion | surdo, timbale, clap, shaker, cabasa, congas high and low, bongo, clave, cowbell |
+| Electro | kick, zap snare, clap, hats, zap, blip, synth tom |
+| Afro | kick, snare, clap, shekere, open hat, talking drum, log drum, bell |
+
+- **Shared row IDs:** kits share row ids (kick, snare, hat…), so switching kits keeps your pattern on the sounds they have in common.
+- **Presets:** Lo-fi, Dusty break, Trap 808, House, Dembow, Bossa nova, Afrobeat and Electro funk also switch to their matching kit.
+- **Saving:** saved beats store the kit (`drums`). Older beats load with the classic kit.
+- **MIDI:** drums export on channel 10 with General MIDI notes for every sound.
 
 ## Comments
 

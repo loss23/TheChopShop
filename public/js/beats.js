@@ -1,51 +1,54 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201i';
-import { saveBtn } from './social.js?v=20261201i';
-import { markStep } from './progress.js?v=20261201i';
-import { reportBtn } from './report.js?v=20261201i';
-// Beat maker: 16-step sequencer with synth drums + chop rows from a library kit.
-import { $, esc, toast, PADC, ms, download } from './core.js?v=20261201i';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201i';
-import { deleteBeat } from './content.js?v=20261201i';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201i';
-import { ac, getChop, floatToPCM, wav, zip, SR } from './audio.js?v=20261201i';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201j';
+import { saveBtn } from './social.js?v=20261201j';
+import { markStep } from './progress.js?v=20261201j';
+import { reportBtn } from './report.js?v=20261201j';
+// Beat maker: 16-step sequencer with built-in synth drum kits (drumkits.js) + chop rows from a library kit.
+import { $, esc, toast, PADC, ms, download } from './core.js?v=20261201j';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201j';
+import { deleteBeat } from './content.js?v=20261201j';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201j';
+import { ac, getChop, floatToPCM, wav, zip, SR } from './audio.js?v=20261201j';
+import { KITS, KIT, DEFAULT_KIT, playDrum, GM } from './drumkits.js?v=20261201j';
 
 const STEPS=16;
-const DRUMS=[
-  {id:'kick',name:'Kick'},{id:'snare',name:'Snare'},{id:'clap',name:'Clap'},
-  {id:'hat',name:'Closed hat'},{id:'ohat',name:'Open hat'}];
+// presets: a pattern by row id (rows that the current kit doesn't have are skipped), plus an optional kit to switch to
 const PRESETS={
   'Boom bap':{bpm:90,swing:.18,p:{kick:'1000000100100000',snare:'0000100000001000',hat:'1010101010101010',ohat:'0000000000000010'}},
-  'Lo-fi':{bpm:78,swing:.26,p:{kick:'1000001000100000',snare:'0000100000001000',hat:'1011101010111010',clap:'0000000000001000'}},
+  'Lo-fi':{bpm:78,swing:.26,kit:'lofi',p:{kick:'1000001000100000',snare:'0000100000001000',hat:'1011101010111010',snap:'0000000000001000',shaker:'0010001000100010'}},
+  'Dusty break':{bpm:94,swing:.2,kit:'dusty',p:{kick:'1000000110100000',snare:'0000100000001001',hat:'1010101010101010',tamb:'0000100000001000',rim:'0000000100000000'}},
   'Trap':{bpm:140,swing:0,p:{kick:'1000000000100100',clap:'0000000010000000',hat:'1111111111111111',ohat:'0000001000000010'}},
+  'Trap 808':{bpm:140,swing:0,kit:'trap',p:{sub:'1000000000100100',snare:'0000000010000000',clap:'0000000010000000',hat:'1011101110111111',ohat:'0000001000000000',perc:'0000000000010001'}},
   'Four on the floor':{bpm:122,swing:0,p:{kick:'1000100010001000',clap:'0000100000001000',hat:'0010001000100010',ohat:'0010001000100010'}},
+  'House':{bpm:124,swing:.08,kit:'909',p:{kick:'1000100010001000',clap:'0000100000001000',ohat:'0010001000100010',hat:'1010101010101010',ride:'1010101010101010',crash:'1000000000000000'}},
+  'Dembow':{bpm:96,swing:0,kit:'808',p:{kick:'1000100010001000',snare:'0001001000010010',hat:'1010101010101010',rim:'0001001000010010'}},
+  'Bossa nova':{bpm:132,swing:.05,kit:'latin',p:{kick:'1001100010011000',clave:'1001001000101000',hat:'1111111111111111',congahi:'0010000100100001',congalo:'0000100000001000'}},
+  'Afrobeat':{bpm:108,swing:.12,kit:'afro',p:{kick:'1000001000100000',snare:'0000100000001000',hat:'1011101110111011',bell:'1010110101101010',talk:'0000000100000010',log:'1000000010100000'}},
+  'Electro funk':{bpm:118,swing:.06,kit:'electro',p:{kick:'1000000010100000',snare:'0000100000001000',hat:'1010101010101010',zap:'0000000000000100',blip:'0010000000100000'}},
   'Empty':{bpm:90,swing:0,p:{}}};
 
 // ---------- state ----------
 let bpm=90,swing=.18,master=.85,playing=false,step=0,nextT=0,timer=null,raf=0;
 let rows=[];            // {id,name,kind:'drum'|'chop',buf?,vol,mute,steps:boolean[]}
-let kitId='',packs=[],beats=[];
+let kitId='',drumKit=DEFAULT_KIT,packs=[],beats=[];
 const uiQueue=[];
 const lastSrc={};      // per-row choke for chops
 
 const blank=()=>Array(STEPS).fill(false);
 const fromStr=s=>Array.from({length:STEPS},(_,i)=>(s||'')[i]==='1');
 const toStr=a=>a.map(b=>b?'1':'0').join('');
-function initRows(){rows=DRUMS.map(d=>({id:d.id,name:d.name,kind:'drum',vol:.8,mute:false,steps:blank()}))}
+function initRows(){rows=KIT[drumKit].rows.map(d=>({id:d.id,name:d.name,kind:'drum',vol:.8,mute:false,steps:blank()}))}
+const drumCount=()=>rows.filter(r=>r.kind==='drum').length;
+// switch the built-in kit: rows with the same id keep their steps, volume and mute
+function setDrumKit(id,{render=true}={}){
+  if(!KIT[id])id=DEFAULT_KIT;const old=new Map(rows.filter(r=>r.kind==='drum').map(r=>[r.id,r]));drumKit=id;
+  const drums=KIT[id].rows.map(d=>{const o=old.get(d.id);return {id:d.id,name:d.name,kind:'drum',vol:o?o.vol:.8,mute:o?o.mute:false,steps:o?o.steps:blank()}});
+  rows=[...drums,...rows.filter(r=>r.kind==='chop')];
+  if(render){renderDrumKits();renderGrid()}
+}
+function renderDrumKits(){$('#dkits').innerHTML=KITS.map(k=>`<button type="button" class="dkit" data-dkit="${esc(k.id)}" aria-pressed="${k.id===drumKit}"><b>${esc(k.name)}</b><span>${esc(k.blurb)}</span><em>${k.rows.length} sounds</em></button>`).join('')}
 
-// ---------- synth voices (work in any AudioContext / OfflineAudioContext) ----------
-const noiseCache=new WeakMap();
-function noise(c){if(noiseCache.has(c))return noiseCache.get(c);const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noiseCache.set(c,b);return b}
-function env(c,out,t,peak,decay){const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+decay);g.connect(out);return g}
-function noiseHit(c,out,t,vol,type,freq,decay,q=.7){const s=c.createBufferSource();s.buffer=noise(c);const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;s.connect(f).connect(env(c,out,t,vol,decay));s.start(t);s.stop(t+decay+.05)}
-const VOICE={
-  kick(c,out,t,v){const o=c.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);o.connect(env(c,out,t,v,.45));o.start(t);o.stop(t+.5)},
-  snare(c,out,t,v){noiseHit(c,out,t,v*.75,'highpass',1300,.2);const o=c.createOscillator();o.type='triangle';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(150,t+.08);o.connect(env(c,out,t,v*.5,.1));o.start(t);o.stop(t+.15)},
-  clap(c,out,t,v){for(const d of [0,.011,.023])noiseHit(c,out,t+d,v*.6,'bandpass',1450,d===.023?.2:.03,.9)},
-  hat(c,out,t,v){noiseHit(c,out,t,v*.45,'highpass',7600,.05)},
-  ohat(c,out,t,v){noiseHit(c,out,t,v*.4,'highpass',7200,.32)},
-};
 function trigger(c,out,row,t,live){
-  if(row.kind==='drum'){VOICE[row.id](c,out,t,row.vol);return}
+  if(row.kind==='drum'){playDrum(drumKit,row.id,c,out,t,row.vol);return}
   if(!row.buf)return;
   if(live&&lastSrc[row.id]){try{lastSrc[row.id].stop(t)}catch{}}
   const s=c.createBufferSource();s.buffer=row.buf;const g=c.createGain();g.gain.value=row.vol;s.connect(g).connect(out);s.start(t);if(live)lastSrc[row.id]=s;
@@ -72,14 +75,14 @@ $('#swing').addEventListener('input',e=>{swing=+e.target.value/100;$('#swingV').
 $('#master').addEventListener('input',e=>{master=+e.target.value/100;if(out)out.gain.value=master});
 $('#preset').innerHTML=Object.keys(PRESETS).map(k=>`<option>${esc(k)}</option>`).join('');
 $('#preset').addEventListener('change',e=>loadPreset(e.target.value));
-function loadPreset(name){const p=PRESETS[name];if(!p)return;bpm=p.bpm;swing=p.swing;for(const r of rows)r.steps=r.kind==='drum'?fromStr(p.p[r.id]):blank();syncControls();renderGrid()}
+function loadPreset(name){const p=PRESETS[name];if(!p)return;if(p.kit&&p.kit!==drumKit)setDrumKit(p.kit,{render:false});renderDrumKits();bpm=p.bpm;swing=p.swing;for(const r of rows)r.steps=r.kind==='drum'?fromStr(p.p[r.id]):blank();syncControls();renderGrid()}
 $('#clearBtn').addEventListener('click',()=>{for(const r of rows)r.steps=blank();renderGrid()});
 
 // ---------- grid ----------
 function renderGrid(){
   $('#seq').innerHTML=rows.map((r,ri)=>`<div class="srow ${r.mute?'muted':''}" data-r="${ri}">
     <div class="shead">
-      <button class="sname" data-aud="${ri}" style="--c:${r.kind==='chop'?PADC[(ri-DRUMS.length)%8]:'var(--ink)'}" title="Audition">${esc(r.name)}</button>
+      <button class="sname" data-aud="${ri}" style="--c:${r.kind==='chop'?PADC[(ri-drumCount())%8]:'var(--ink)'}" title="Audition">${esc(r.name)}</button>
       <button class="mute" data-mute="${ri}" aria-pressed="${r.mute}" title="Mute">M</button>
       <input class="vol" type="range" min="0" max="100" value="${Math.round(r.vol*100)}" data-vol="${ri}" aria-label="${esc(r.name)} volume">
     </div>
@@ -105,10 +108,11 @@ async function loadKit(id,keepSteps={}){
   if(p){kitId=id;$('#kitMsg').textContent='Loading chops…';
     const chops=(p.chops||[]).slice(0,8);
     for(let i=0;i<chops.length;i++){try{const c=await getChop(chops[i].id);const rid='c'+i;rows.push({id:rid,name:`Chop ${i+1}`,kind:'chop',buf:c.buf,vol:.85,mute:false,steps:fromStr(keepSteps[rid])})}catch{}}
-    $('#kitMsg').textContent=`${p.name}: ${rows.length-DRUMS.length} chop rows added`;
+    $('#kitMsg').textContent=`${p.name}: ${rows.length-drumCount()} chop rows added`;
   }else $('#kitMsg').textContent='Pick a kit from the library to add chop rows.';
   $('#kit').value=kitId;renderGrid();}
 $('#kit').addEventListener('change',e=>loadKit(e.target.value));
+$('#dkits').addEventListener('click',e=>{const b=e.target.closest('[data-dkit]');if(!b)return;setDrumKit(b.dataset.dkit);const r=rows.find(x=>x.kind==='drum');if(r&&!playing)trigger(ac(),masterOut(),r,ac().currentTime,true)});
 
 // ---------- export ----------
 $('#exportBtn').addEventListener('click',async()=>{
@@ -134,7 +138,6 @@ $('#stemsBtn').addEventListener('click',async()=>{
   btn.disabled=false;btn.textContent='Stems'});
 
 // MIDI: drums on channel 10 (General MIDI notes), chops on channel 1 from C1 up (pads 1-16 in the Chop Shop Crate plugin)
-const GM={kick:36,snare:38,clap:39,hat:42,ohat:46};
 function midiFile(bars){
   const PPQ=96,vlq=n=>{const b=[n&0x7f];while(n>>=7)b.unshift((n&0x7f)|0x80);return b},str=s=>[...s].map(c=>c.charCodeAt(0));
   const tick=i=>{const s=PPQ/4,sw=Math.round(s*swing);return i*s+(i%2?sw:0)};   // swing pushes the off-16ths late
@@ -143,7 +146,7 @@ function midiFile(bars){
   const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
   const us=Math.round(6e7/bpm),tempo=[0,0xff,0x51,3,(us>>16)&255,(us>>8)&255,us&255];
   const drums=[],chops=[];let ci=0;
-  for(const r of rows){if(r.mute)continue;const note=r.kind==='drum'?GM[r.id]:36+(ci++),ch=r.kind==='drum'?9:0,vel=Math.max(1,Math.min(127,Math.round(r.vol*127)));
+  for(const r of rows){if(r.mute)continue;const note=r.kind==='drum'?(GM[r.id]||36):36+(ci++),ch=r.kind==='drum'?9:0,vel=Math.max(1,Math.min(127,Math.round(r.vol*127)));
     for(let bar=0;bar<bars;bar++)for(let s=0;s<STEPS;s++)if(r.steps[s]){const t=bar*PPQ*4+tick(s),ev=r.kind==='drum'?drums:chops;ev.push({t,off:0,b:[0x90|ch,note,vel]},{t:t+PPQ/4-4,off:1,b:[0x80|ch,note,0]})}}
   const head=[...str('MThd'),0,0,0,6,0,1,0,3,(PPQ>>8)&255,PPQ&255];
   const t0=[...str('MTrk'),...u32(tempo.length+4),...tempo,0,0xff,0x2f,0];
@@ -153,27 +156,27 @@ $('#midiBtn').addEventListener('click',()=>{if(!rows.some(r=>r.steps.some(Boolea
   download(new Blob([midiFile(+$('#bars').value)],{type:'audio/midi'}),`${beatFile()}-${bpm}bpm.mid`);toast('MIDI exported. Chops start at C1, like the pads in the Chop Shop Crate plugin.')});
 
 // ---------- save / load beats ----------
-const snapshot=()=>{const pattern={},vols={};for(const r of rows){if(r.steps.some(Boolean))pattern[r.id]=toStr(r.steps);vols[r.id]=Math.round(r.vol*100)/100}return{bpm,swing:Math.round(swing*100)/100,kit:kitId,pattern,vols}};
+const snapshot=()=>{const pattern={},vols={};for(const r of rows){if(r.steps.some(Boolean))pattern[r.id]=toStr(r.steps);vols[r.id]=Math.round(r.vol*100)/100}return{bpm,swing:Math.round(swing*100)/100,kit:kitId,drums:drumKit,pattern,vols}};
 $('#saveForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#saveMsg');if(!state.me){needSignIn(m);return}
   if(!await ensureProfile()){m.textContent=state.banned?'Your account has been suspended from posting.':'Pick a username first.';return}
   const name=$('#beatName').value.trim().slice(0,60);if(!name){m.textContent='Name your beat first.';return}
   const s=snapshot();if(!Object.keys(s.pattern).length){m.textContent='Add some steps first.';return}
   try{await addDoc(collection(db,'beats'),{name,...s,by:state.uid,byName:(state.me.displayName||'').slice(0,60),at:serverTimestamp()});m.textContent='';toast('Beat saved')}
   catch(err){console.error(err);m.textContent='Couldn’t save ('+(err?.code||'error')+').'}});
-async function loadBeat(b){stop();bpm=+b.bpm||90;swing=+b.swing||0;const pat=b.pattern||{};
+async function loadBeat(b){stop();bpm=+b.bpm||90;swing=+b.swing||0;const pat=b.pattern||{};setDrumKit(KIT[b.drums]?b.drums:DEFAULT_KIT,{render:false});renderDrumKits();
   if(b.kit&&packs.some(p=>p.id===b.kit))await loadKit(b.kit,pat);else{rows=rows.filter(r=>r.kind==='drum');kitId='';$('#kit').value='';if(b.kit)toast('That beat’s kit was deleted — loading drums only')}
   for(const r of rows){if(r.kind==='drum')r.steps=fromStr(pat[r.id]);if(b.vols&&b.vols[r.id]!=null)r.vol=+b.vols[r.id]}
   $('#beatName').value=String(b.name||'').slice(0,60);syncControls();renderGrid();scrollTo({top:0,behavior:'smooth'});toast('Beat loaded')}
 function renderBeats(){if(!fbOk)return;const q=$('#beatQ').value.toLowerCase().trim();
   const list=beats.filter(b=>!q||String(b.name).toLowerCase().includes(q));
-  $('#beatList').innerHTML=list.length?list.map(b=>{const kit=packs.find(p=>p.id===b.kit);return `<article class="beat"><div><h3>${esc(b.name)}</h3><div class="note">${esc(b.bpm)} BPM · ${kit?esc(kit.name):'synth drums'} · ${byline(b.by,b.byName)} · ${new Date(ms(b.at)).toLocaleDateString()}</div></div><div class="row"><button class="btn sm" data-load="${esc(b.id)}">Load</button>${saveBtn('beat',b.id,b.name,`${b.bpm} BPM pattern`)}${commentBtn('beat',b.id)}${reportBtn('beat',b.id,b.by,b.name)}${canDelete(b.by)?`<button class="btn alt sm danger" data-bdel="${esc(b.id)}">Delete</button>`:''}</div>${threadHTML('beat',b.id,b.by)}</article>`}).join(''):`<div class="empty">${beats.length?'No beats match.':'No saved beats yet — make one and save it.'}</div>`}
+  $('#beatList').innerHTML=list.length?list.map(b=>{const kit=packs.find(p=>p.id===b.kit),dk=KIT[b.drums]||KIT[DEFAULT_KIT];return `<article class="beat"><div><h3>${esc(b.name)}</h3><div class="note">${esc(b.bpm)} BPM · ${esc(dk.name)} drums${kit?' + '+esc(kit.name):''} · ${byline(b.by,b.byName)} · ${new Date(ms(b.at)).toLocaleDateString()}</div></div><div class="row"><button class="btn sm" data-load="${esc(b.id)}">Load</button>${saveBtn('beat',b.id,b.name,`${b.bpm} BPM pattern`)}${commentBtn('beat',b.id)}${reportBtn('beat',b.id,b.by,b.name)}${canDelete(b.by)?`<button class="btn alt sm danger" data-bdel="${esc(b.id)}">Delete</button>`:''}</div>${threadHTML('beat',b.id,b.by)}</article>`}).join(''):`<div class="empty">${beats.length?'No beats match.':'No saved beats yet — make one and save it.'}</div>`}
 $('#beatQ').addEventListener('input',renderBeats);
 $('#beatList').addEventListener('click',async e=>{const l=e.target.closest('[data-load]'),d=e.target.closest('[data-bdel]');
   if(l){const b=beats.find(x=>x.id===l.dataset.load);if(b)loadBeat(b)}
   if(d){const b=beats.find(x=>x.id===d.dataset.bdel);if(b)await deleteBeat(b)}});
 
 // ---------- boot ----------
-initRows();loadPreset('Boom bap');$('#preset').value='Boom bap';renderKitSelect();
+initRows();renderDrumKits();loadPreset('Boom bap');$('#preset').value='Boom bap';renderKitSelect();
 $('#kitMsg').textContent='Pick a kit from the library to add chop rows.';
 const wantKit=new URLSearchParams(location.search).get('kit');let kitTried=false;
 const wantBeat=new URLSearchParams(location.search).get('beat');let beatTried=false,beatsLoaded=false,packsLoaded=false;

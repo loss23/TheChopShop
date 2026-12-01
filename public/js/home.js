@@ -1,6 +1,6 @@
 // Home hero: a sliced waveform whose 8 slices are playable drum pads (click, tap or keys 1–8).
-import { $ } from './core.js?v=20261201i';
-import './profiles.js?v=20261201i';
+import { $ } from './core.js?v=20261201j';
+import './profiles.js?v=20261201j';
 
 const hs=$('#heroSvg');
 const SOUNDS=['Kick','Hat','Snare','Hat','Kick','Clap','O-hat','Rim'];
@@ -48,9 +48,9 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
 }
 
 // ---------- getting started + weekly challenge ----------
-import { STEPS, done, hidden, hide } from './progress.js?v=20261201i';
-import { db, fbOk, doc, getDoc } from './fb.js?v=20261201i';
-import { weekStart } from './votes.js?v=20261201i';
+import { STEPS, done, hidden, hide } from './progress.js?v=20261201j';
+import { db, fbOk, doc, getDoc } from './fb.js?v=20261201j';
+import { weekStart } from './votes.js?v=20261201j';
 function renderSteps(){
   const box=document.getElementById('getStarted');if(!box)return;
   const d=done(),n=STEPS.filter(([k])=>d[k]).length;
@@ -63,4 +63,4 @@ function renderSteps(){
   document.getElementById('gsHide').onclick=()=>{hide(true);renderSteps()};
 }
 renderSteps();document.addEventListener('cs-step',renderSteps);
-if(fbOk)getDoc(doc(db,'challenges',weekStart().toISOString().slice(0,10))).then(s=>{if(s.exists()){const c=s.data();const t=document.getElementById('chalTitle');if(t)t.textContent=`Flip “${c.title}”${c.artist?' by '+c.artist:''}${c.year?' ('+c.year+')':''}`}}).catch(()=>{});
+if(fbOk)getDoc(doc(db,'challenges','dg_'+weekStart().toISOString().slice(0,10))).then(s=>{if(s.exists()){const c=s.data();const t=document.getElementById('chalTitle');if(t)t.textContent=`Flip “${c.title}”${c.artist?' by '+c.artist:''}${c.year?' ('+c.year+')':''}`}}).catch(()=>{});

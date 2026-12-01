@@ -1,8 +1,8 @@
 // Site search (Ctrl+K, / or the magnifier in the top bar): pages, producers, kits, flips, beats,
 // beats for sale and Sample ID requests. Loads its data the first time it opens.
-import { esc } from './core.js?v=20261201i';
-import { db, fbOk, collection, getDocs, query, orderBy, limit } from './fb.js?v=20261201i';
-import { profiles } from './profiles.js?v=20261201i';
+import { esc } from './core.js?v=20261201j';
+import { db, fbOk, collection, getDocs, query, orderBy, limit } from './fb.js?v=20261201j';
+import { profiles } from './profiles.js?v=20261201j';
 
 const PAGES = [
   ['How clearance works', 'clear.html', 'The two copyrights, the steps, the myths'],
@@ -13,7 +13,8 @@ const PAGES = [
   ['Sample library', 'library.html', 'Chop a sample into pads, browse shared kits'],
   ['Find similar sounds', 'similar.html', 'Upload a sample and find the closest-sounding chops'],
   ['Beat maker', 'beats.html', 'Sequence drums and chops, export WAV, MIDI or stems'],
-  ['Weekly challenge', 'challenge.html', 'Everyone flips the same public-domain record'],
+  ['Beat battles', 'battles.html', 'Open battles and 1 vs 1 callouts with community voting'],
+  ['Weekly challenge', 'challenge.html', 'Everyone flips the same record, picked from Discogs'],
   ['Flips board', 'flips.html', 'What people made from samples'],
   ['Beat market', 'market.html', 'Buy and sell beats outright'],
   ['Charts', 'charts.html', 'The week’s most-propped kits and flips'],
