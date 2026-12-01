@@ -851,3 +851,25 @@ a.nitem:hover{background:var(--bg)}
 
 /* market */
 .lstats{font-size:12.5px}
+
+/* YouTube chopper (Crate digging) */
+.ytpaste{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ytpaste input{flex:1 1 220px;min-height:38px}
+.ytchop{display:grid;gap:12px;margin-top:14px}
+.ytwrap{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--dark);border:1.5px solid var(--ink)}
+.ytwrap iframe,.ytwrap>div{width:100%;height:100%;border:0;display:block}
+.ytbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.yttime{font-size:20px;min-width:118px}
+.ytctl{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.ytctl select{width:auto;min-height:34px;padding:2px 8px}
+.ytpads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.ytpad{position:relative;display:grid;align-content:space-between;justify-items:start;aspect-ratio:1/0.82;padding:8px;border-radius:10px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;font:inherit;box-shadow:0 3px 0 var(--ink);transition:transform .06s,box-shadow .06s;touch-action:manipulation;user-select:none}
+.ytpad b{font:22px/1 VT323,monospace}
+.ytpad .ytcue{font-size:12px;font-weight:700;opacity:.55}
+.ytpad kbd{position:absolute;top:6px;right:8px;font:14px VT323,monospace;opacity:.5}
+.ytpad.set{background:var(--c);}
+.ytpad.set .ytcue{opacity:.9}
+.ytpad.on{outline:3px solid var(--ink);outline-offset:2px}
+.ytpad:active,.ytpad.hit{transform:translateY(3px);box-shadow:none}
+.ythelp{margin:0}
+@media(max-width:700px){.ytpads{grid-template-columns:repeat(4,minmax(0,1fr))}.ytpad kbd{display:none}}

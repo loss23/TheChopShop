@@ -1,15 +1,15 @@
 // Site search (Ctrl+K, / or the magnifier in the top bar): pages, producers, kits, flips, beats,
 // beats for sale and Sample ID requests. Loads its data the first time it opens.
-import { esc } from './core.js?v=20261201a';
-import { db, fbOk, collection, getDocs, query, orderBy, limit } from './fb.js?v=20261201a';
-import { profiles } from './profiles.js?v=20261201a';
+import { esc } from './core.js?v=20261201b';
+import { db, fbOk, collection, getDocs, query, orderBy, limit } from './fb.js?v=20261201b';
+import { profiles } from './profiles.js?v=20261201b';
 
 const PAGES = [
   ['How clearance works', 'clear.html', 'The two copyrights, the steps, the myths'],
   ['Find owners', 'find.html', 'Look up a label and publishers, write the request'],
   ['Clearance tracker', 'tracker.html', 'Track your requests, follow-ups and split sheets'],
   ['Sample ID', 'sampleid.html', 'Ask the community where a sample is from'],
-  ['Crate digging', 'crate.html', 'Flip through records to sample'],
+  ['Crate digging', 'crate.html', 'Flip through records and chop them on YouTube cue pads'],
   ['Sample library', 'library.html', 'Chop a sample into pads, browse shared kits'],
   ['Beat maker', 'beats.html', 'Sequence drums and chops, export WAV, MIDI or stems'],
   ['Weekly challenge', 'challenge.html', 'Everyone flips the same public-domain record'],

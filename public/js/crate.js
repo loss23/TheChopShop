@@ -1,15 +1,16 @@
 // Crate digging: thumb through a 3D crate of records.
-import { markStep } from './progress.js?v=20261201a';
+import { mountYT, ytId } from './ytpads.js?v=20261201b';
+import { markStep } from './progress.js?v=20261201b';
 // Crates: Records (Discogs), Public-domain 78s (Internet Archive), Chop Shop kits, My crate (saved).
 // Per record: tracklist, tempo/key (analysed from a Deezer preview or the archive audio), artist info, clearance info.
-import { $, esc, toast, PADC, flash, ms } from './core.js?v=20261201a';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201a';
-import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261201a';
-import { getChop, playBuf, ac } from './audio.js?v=20261201a';
-import { matchDir, PD_RECORDING_YEAR, PD_WORK_YEAR } from './rights.js?v=20261201a';
-import { analyze } from './analyze.js?v=20261201a';
-import { putHandoff } from './handoff.js?v=20261201a';
-import { youtubeApiKey, discogsToken } from '../crate-config.js?v=20261201a';
+import { $, esc, toast, PADC, flash, ms } from './core.js?v=20261201b';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201b';
+import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261201b';
+import { getChop, playBuf, ac } from './audio.js?v=20261201b';
+import { matchDir, PD_RECORDING_YEAR, PD_WORK_YEAR } from './rights.js?v=20261201b';
+import { analyze } from './analyze.js?v=20261201b';
+import { putHandoff } from './handoff.js?v=20261201b';
+import { youtubeApiKey, discogsToken } from '../crate-config.js?v=20261201b';
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=t=>new Promise(r=>setTimeout(r,t));
@@ -190,7 +191,9 @@ function renderPanel(){if(records[cur])markStep('dig');
     body=`${infoGrid(r)}
       ${r.tags&&r.tags.length?`<div class="row tags">${r.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>`:''}
       <div class="row">${listenLinks(r)}</div>
-      <div id="vids"></div>
+      <div class="recsec ytsec"><h3>Chop it on YouTube</h3><div id="vids"><p class="note">Looking for this record’s videos on Discogs…</p></div>
+        <form class="ytpaste" data-ytpaste><input name="yt" placeholder="…or paste any YouTube link" aria-label="YouTube link" inputmode="url" autocomplete="off"><button class="btn alt sm" type="submit">Load</button><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q(r.artist+' '+r.title)}" target="_blank" rel="noopener">Search YouTube ↗</a></form>
+        <div id="vidBox"></div></div>
       <div class="recsec"><h3>Tracks</h3><ol class="tracklist" id="tl"><li class="note">Loading from Discogs…</li></ol><p class="note">Tap ▶ for a 30-second preview — tempo and key are worked out from it in your browser.</p></div>
       <div class="recsec"><h3>Artist</h3><div id="artistInfo"><p class="note">Loading…</p></div></div>
       <div class="recsec"><h3>Clearing a sample from this</h3>${pdBadge(r.year)}${ownerHint(r.labels)}<div id="credits"><p class="note">Loading credits…</p></div>
@@ -234,7 +237,7 @@ async function loadDetails(r){
   tl.innerHTML=tracks.length?tracks.map((t,i)=>`<li data-t="${i}"><button class="tplay" data-act="prev" data-title="${esc(t.title)}" aria-label="Preview ${esc(t.title)}">▶</button><span class="tname">${t.position?`<span class="note">${esc(t.position)}</span> `:''}${esc(t.title)}</span><span class="tlen2">${esc(t.duration||'')}</span><span class="tan" data-an></span></li>`).join(''):'<li class="note">No tracklist on file.</li>';
   // videos (YouTube links that Discogs users attached to the release)
   const vids=(d.videos||[]).map(v=>({...v,yt:(String(v.uri||'').match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,20})/)||[])[1]})).filter(v=>v.yt).slice(0,6);
-  const vb=$('#vids');if(vb)vb.innerHTML=vids.length?`<div class="row">${vids.map((v,i)=>`<button class="btn alt sm" data-act="vid" data-yt="${esc(v.yt)}">▶ ${esc(String(v.title||'Video '+(i+1)).slice(0,48))}</button>`).join('')}</div><div id="vidBox"></div>`:'';
+  const vb=$('#vids');if(vb)vb.innerHTML=vids.length?`<p class="note" style="margin:0 0 8px">Pick a video to load it into the cue pads:</p><div class="row">${vids.map((v,i)=>`<button class="btn alt sm" data-act="vid" data-yt="${esc(v.yt)}" aria-pressed="false">▶ ${esc(String(v.title||'Video '+(i+1)).slice(0,48))}</button>`).join('')}</div>`:'<p class="note" style="margin:0">Discogs has no videos for this release. Search YouTube, then paste the link below.</p>';
   // credits for clearing: ℗ / © lines, publishers, writers
   const comp=(d.companies||[]).filter(c=>COMPANY_ROLES.includes(c.entity_type_name));
   const writers=new Map();for(const a of [...(d.extraartists||[]),...tracks.flatMap(t=>t.extraartists||[])])if(WRITER.test(a.role||''))writers.set(cleanName(a.anv||a.name),a.role);
@@ -308,9 +311,9 @@ panel.addEventListener('click',async e=>{
   if(act==='save')toggleSave(r);
   if(act==='prev')preview(r,b.dataset.title,b.closest('li'));
   if(act==='era'){if(r.year&&[...$('#fDecade').options].some(o=>o.value===String(Math.floor(+r.year/10)*10)))$('#fDecade').value=String(Math.floor(+r.year/10)*10);const cc=Object.keys(COUNTRIES).find(k=>COUNTRIES[k]===r.country);if(cc)$('#fCountry').value=cc;dig()}
-  if(act==='vid'){const box=$('#vidBox');if(box&&/^[\w-]{6,20}$/.test(b.dataset.yt))box.innerHTML=`<iframe class="ytframe" src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1" title="YouTube player" allow="autoplay; encrypted-media" allowfullscreen></iframe>`}
+  if(act==='vid'){document.querySelectorAll('[data-act=vid]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));mountYT($('#vidBox'),b.dataset.yt,{title:r.title,artist:r.artist});$('#vidBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
   if(act==='yt'){const box=$('#yt');try{const j=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=${q(r.artist+' '+r.title)}&key=${q(youtubeApiKey)}`).then(x=>x.json());const id=j.items?.[0]?.id?.videoId;
-    if(id&&/^[\w-]{6,20}$/.test(id))box.innerHTML=`<iframe class="ytframe" src="https://www.youtube-nocookie.com/embed/${id}" title="YouTube player" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;else box.innerHTML='<p class="note">No YouTube result (or the daily quota is used up).</p>'}catch{box.innerHTML='<p class="note">YouTube search failed.</p>'}}
+    if(id&&/^[\w-]{11}$/.test(id))mountYT(box,id,{title:r.title,artist:r.artist});else box.innerHTML='<p class="note">No YouTube result (or the daily quota is used up).</p>'}catch{box.innerHTML='<p class="note">YouTube search failed.</p>'}}
   if(act==='analyze'||act==='chop'){const msg=$('#pdMsg');b.disabled=true;msg.textContent=act==='chop'?'Fetching the audio…':'Listening…';
     try{const blob=await fetchAudio(b.dataset.url);
       if(act==='chop'){await putHandoff(blob,`${r.title}.mp3`.replace(/[\\/:*?"<>|]+/g,' ').slice(0,80));location.href='library.html?from=crate';return}
@@ -319,6 +322,8 @@ panel.addEventListener('click',async e=>{
     catch(x){console.error(x);msg.innerHTML='The archive didn’t let the page read this file directly. Use <b>Download MP3</b>, then drop it into the <a href="library.html">library</a>.'}
     b.disabled=false}
 });
+panel.addEventListener('submit',e=>{const f=e.target.closest('[data-ytpaste]');if(!f)return;e.preventDefault();const r=records[cur],id=ytId(f.elements.yt.value);
+  if(!id){toast('That doesn’t look like a YouTube link');return}document.querySelectorAll('[data-act=vid]').forEach(x=>x.setAttribute('aria-pressed','false'));mountYT($('#vidBox'),id,{title:r?.title||'',artist:r?.artist||''});f.reset()});
 sl.addEventListener('click',e=>{const s=e.target.closest('.sleeve');if(!s||digging||!records.length)return;const i=+s.dataset.i;if(i===cur){pulled=!pulled;layout();if(pulled&&innerWidth<1000)panel.scrollIntoView({behavior:'smooth',block:'start'})}else go(i)});
 $('#prevRec').addEventListener('click',()=>go(cur-1));$('#nextRec').addEventListener('click',()=>go(cur+1));
 let wheelAcc=0,wheelT=0;crateEl.addEventListener('wheel',e=>{if(!records.length)return;e.preventDefault();const now=Date.now();if(now-wheelT>400)wheelAcc=0;wheelT=now;wheelAcc+=e.deltaY;if(Math.abs(wheelAcc)>=60){go(cur+Math.sign(wheelAcc));wheelAcc=0}},{passive:false});

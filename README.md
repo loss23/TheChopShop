@@ -273,3 +273,9 @@ All of these use Firestore only (no paid services). Republish `firestore.rules` 
 - **Beat maker exports**: **Stems** (each row as a WAV in a .zip) and **MIDI** (drums on channel 10 with General MIDI notes; chops on channel 1 from C1, matching the Chop Shop Crate plugin's pads).
 - **Getting started** checklist on the home page (stored in the browser), and the site is an **installable app** with offline fallback (`manifest.webmanifest`, `sw.js`, network-first so updates are never stuck in cache).
 - **Market**: **Message seller** opens a private conversation (`msgs`, `inbox.html`); admins can mark **verified sellers** (`verified`, ✓ badge next to their name everywhere); sellers see **views and buy clicks** on their own listings (`listingstats`).
+
+### Chopping records on YouTube (Crate digging)
+
+Discogs records get a **Chop it on YouTube** section: pick one of the release's videos or paste any YouTube link, and it loads in YouTube's official embedded player with 16 **cue pads**. Tap an empty pad (or press 1–8, Q–I) while it plays to drop a cue; tap it again to jump there. Shift+tap moves a cue, right-click clears it. It also has playback speed, play-while-held and loop-the-chop modes, tap tempo, "spread 16 cues", copy timestamps and "Add to clearance tracker" (pre-fills a request with the portions you used). Cues are remembered per video in the browser.
+
+The audio is **never downloaded or recorded**: YouTube's terms don't allow extracting audio, and ripped commercial audio can't go in the library anyway. So these chops are for finding and practising; to make a kit, record or license the part yourself, or use the public-domain 78s, which load straight into the chopper. Some uploaders turn off embedding, and those videos show an "Open on YouTube" link instead.

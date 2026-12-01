@@ -1,16 +1,16 @@
 // Weekly flip challenge: one public-domain 78 per week (Monday 00:00 UTC), the same record for everyone.
 // challenges/<YYYY-MM-DD> stores the pick; entries are flips with challenge = <YYYY-MM-DD>; votes are flip props.
-import { $, esc, safeUrl, toast, ms } from './core.js?v=20261201a';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, getDoc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201a';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201a';
-import { weekStart, addWeeks } from './votes.js?v=20261201a';
-import { reportBtn } from './report.js?v=20261201a';
-import { saveBtn, myName } from './social.js?v=20261201a';
-import { notify } from './notify.js?v=20261201a';
-import { markStep } from './progress.js?v=20261201a';
-import { putHandoff } from './handoff.js?v=20261201a';
-import { PD_RECORDING_YEAR } from './rights.js?v=20261201a';
-import { deleteFlip } from './content.js?v=20261201a';
+import { $, esc, safeUrl, toast, ms } from './core.js?v=20261201b';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, getDoc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201b';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201b';
+import { weekStart, addWeeks } from './votes.js?v=20261201b';
+import { reportBtn } from './report.js?v=20261201b';
+import { saveBtn, myName } from './social.js?v=20261201b';
+import { notify } from './notify.js?v=20261201b';
+import { markStep } from './progress.js?v=20261201b';
+import { putHandoff } from './handoff.js?v=20261201b';
+import { PD_RECORDING_YEAR } from './rights.js?v=20261201b';
+import { deleteFlip } from './content.js?v=20261201b';
 
 const wk = d => d.toISOString().slice(0, 10);
 const start = weekStart(), thisWeek = wk(start), ends = addWeeks(start, 1);

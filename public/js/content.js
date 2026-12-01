@@ -1,6 +1,6 @@
 // Delete helpers shared by the library, flips, beat maker and profile pages.
-import { toast, confirmDialog } from './core.js?v=20261201a';
-import { db, state, doc, deleteDoc } from './fb.js?v=20261201a';
+import { toast, confirmDialog } from './core.js?v=20261201b';
+import { db, state, doc, deleteDoc } from './fb.js?v=20261201b';
 
 const fail=(what,e)=>{console.error(e);toast(`Couldn’t delete ${what} (${e?.code||'error'})`)};
 
