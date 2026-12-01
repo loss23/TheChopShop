@@ -36,6 +36,8 @@ public/
   js/fb.js            Firebase init, Google sign-in, nav button
   js/audio.js         audio + WAV/ZIP helpers, chop loading
   js/chopper.js       the sample chopper: free chops, pads, per-pad sound, MIDI, export
+  js/simfeat.js       sound fingerprints + similarity (Find similar)
+  js/similar.js       the Find similar page
   js/profiles.js      usernames, profile pictures, nav user chip, edit-profile dialog
   js/content.js       delete helpers (kits, flips, beats) with confirm dialog
   js/comments.js      comment threads on kits and beats
@@ -191,6 +193,23 @@ Auto-chop is just a starting point. Each pad is a free chop with its own start a
 **Playing:** pads are polyphonic, or switch on Mono so each pad cuts off the last, SP-1200 style. A progress bar runs across each sounding pad and every voice gets its own playhead. Keys Z X C V / A S D F / Q W E R / 1 2 3 4 lay out the pads like an MPC, with pad 1 at bottom-left. "Connect MIDI" plays pads 1–16 from notes C1–D#2 with velocity (Chrome/Edge). Other keys: ←/→ select, Shift+←/→ move the start, Alt+←/→ move the end, + / − / 0 zoom, Esc stops.
 
 **Export:** every pad marked "In the kit" is rendered with its pitch, filters, envelope and reverse baked in. Download them as a .zip of WAVs or save the kit to the library (same format as before, so the beat maker and older kits keep working). Optional trim and normalize are on by default, and each chop is still capped at 5 s.
+
+## Find similar sounds (similar.html)
+
+Upload a sample and get the closest-sounding chops, from the shared library or from a folder of your own sounds. All analysis runs in the browser, and uploads never leave the computer.
+
+- **Fingerprint** (`js/simfeat.js`, 60 numbers per sound):
+  - tone: 20 mel bands, loudness removed, plus brightness
+  - texture: how much each band moves
+  - harmony: 12-note chroma, plus how pitched the sound is
+  - envelope: length, attack and decay
+  - groove: hits per second
+- **Labels:** each sound gets a type (One-shot, Loop or Phrase), a character (Bright, Warm or Dark) and a key (chords) or note (single pitched hits).
+- **Match on:** Overall sound, Tone & character, Notes & key, or Groove. "Any key" matches chords and melodies transposed. Harmony only counts as much as both sounds actually have pitch, so drums aren't judged on notes.
+- **Match one hit:** a longer sample is split into its hits, so you can match just the kick or one chord instead of the whole loop.
+- **Each result:** shows why it matched (e.g. "Same tone · Same punch & length, but different notes"). From a result you can play it, open its kit, make a beat with it, download the WAV, or press **More like this** to search again from that sound. For your own files, **Chop it** sends the file to the chopper.
+- **Library fingerprints:** kits saved from now on store a fingerprint with each chop (`chops[].f`, about 6 KB per kit; the rules already allow it). Older chops are fingerprinted from their audio the first time someone searches, up to 240 per search, then cached in that browser's IndexedDB.
+- **From the chopper:** "Find similar ↗" in the pad editor sends the current pad, with its sound settings, to this page in a new tab.
 
 ## Comments
 

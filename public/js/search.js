@@ -11,6 +11,7 @@ const PAGES = [
   ['Sample ID', 'sampleid.html', 'Ask the community where a sample is from'],
   ['Crate digging', 'crate.html', 'Flip through records and chop them on YouTube cue pads'],
   ['Sample library', 'library.html', 'Chop a sample into pads, browse shared kits'],
+  ['Find similar sounds', 'similar.html', 'Upload a sample and find the closest-sounding chops'],
   ['Beat maker', 'beats.html', 'Sequence drums and chops, export WAV, MIDI or stems'],
   ['Weekly challenge', 'challenge.html', 'Everyone flips the same public-domain record'],
   ['Flips board', 'flips.html', 'What people made from samples'],

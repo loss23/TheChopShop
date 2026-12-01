@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find similar sounds · The Chop Shop</title>
+<meta name="description" content="Upload a sample and find the closest-sounding chops in the shared library, or in your own folder of sounds. Matches on tone, key, punch, length and groove.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261201h">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3b2416">
+<meta property="og:image" content="icon-512.png">
+</head>
+<body data-ch="00" data-tape="FIND SIMILAR">
+<a class="skip" href="#main">Skip to content</a>
+<nav class="top" aria-label="Main"><div class="wrap">
+<a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a>
+<div class="navlinks" id="navMenu">
+<div class="ngroup"><button class="ngbtn" type="button" aria-expanded="false">Clear</button><div class="ngpanel">
+<a class="l" href="clear.html"><b>How clearance works</b><em>The two copyrights, the steps, the myths</em></a>
+<a class="l" href="find.html"><b>Find owners</b><em>Who to ask, and a ready-to-send request</em></a>
+<a class="l" href="tracker.html"><b>Clearance tracker</b><em>Track requests, follow-ups and split sheets</em></a>
+<a class="l" href="sampleid.html"><b>Sample ID</b><em>Ask the community where a sample is from</em></a>
+</div></div>
+<div class="ngroup"><button class="ngbtn" type="button" aria-expanded="false">Make</button><div class="ngpanel">
+<a class="l" href="crate.html"><b>Crate digging</b><em>Flip through records for something to sample</em></a>
+<a class="l" href="library.html"><b>Sample library</b><em>Chop a sample into pads, or grab a shared kit</em></a>
+<a class="l" href="similar.html"><b>Find similar sounds</b><em>Upload a sample, get the closest-sounding chops</em></a>
+<a class="l" href="beats.html"><b>Beat maker</b><em>Sequence chops and drums, export WAV, MIDI or stems</em></a>
+</div></div>
+<div class="ngroup"><button class="ngbtn" type="button" aria-expanded="false">Share</button><div class="ngpanel">
+<a class="l" href="challenge.html"><b>Weekly challenge</b><em>Everyone flips the same public-domain record</em></a>
+<a class="l" href="flips.html"><b>Flips board</b><em>Post what you made from a sample</em></a>
+<a class="l" href="market.html"><b>Beat market</b><em>Buy and sell beats outright</em></a>
+<a class="l" href="visualizer.html"><b>Visualizer</b><em>Turn a beat into a video for socials</em></a>
+<a class="l" href="charts.html"><b>Charts</b><em>This week’s most-propped kits and flips</em></a>
+</div></div>
+</div>
+<div class="navuser" id="navUser"></div>
+<button class="menubtn" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
+</div></nav>
+<main id="main">
+<header class="pagehead compact"><div class="wrap"><div><span class="track">MAKE · FIND SIMILAR</span><h1>Find similar sounds</h1><p>Drop in a sample, like a kick, a chord stab or a whole loop, and find the closest-sounding chops in the shared library or in your own folder of sounds. It compares tone, key, punch, length and groove. Your file never leaves your browser.</p></div></div></header>
+<section class="band dark"><div class="wrap">
+<div class="simgrid">
+<div class="card simq">
+<h2 class="h2s" style="margin:0 0 10px">1 · Your sample</h2>
+<div class="drop" id="qDrop" tabindex="0" role="button"><b>Drop a sample here</b> or click to choose one<br><span class="note">WAV, MP3, AIFF, FLAC, M4A. The first 30 seconds are used.</span></div>
+<input type="file" id="qFile" accept="audio/*" hidden>
+<div id="qBox" hidden>
+<div class="row" style="justify-content:space-between"><div><b id="qName"></b><div class="note" id="qMeta"></div></div><span class="row"><button class="btn alt sm" id="qPlay" type="button">▶ Play</button><button class="btn ghost sm" id="qNew" type="button">Change</button></span></div>
+<div class="simwave"><canvas id="qWave"></canvas></div>
+<div class="seg light simparts" id="qParts" role="group" aria-label="Which part to match"></div>
+<p class="note" id="qPartsNote"></p>
+</div>
+</div>
+<div class="card simopts">
+<h2 class="h2s" style="margin:0 0 10px">2 · Where to look</h2>
+<div class="seg light" role="group" aria-label="Search in"><button type="button" data-src="lib" aria-pressed="true">The Chop Shop library</button><button type="button" data-src="mine" aria-pressed="false">My own sounds</button></div>
+<div id="libBox"><p class="note" id="libNote">Every chop in every shared kit.</p></div>
+<div id="mineBox" hidden>
+<div class="row"><button class="btn alt sm" id="mineFolder" type="button">Choose a folder</button><button class="btn alt sm" id="mineFiles" type="button">Choose files</button><span class="note" id="mineNote">Nothing loaded yet. Your sounds stay on your computer.</span></div>
+<input type="file" id="mineDir" webkitdirectory multiple hidden><input type="file" id="mineList" accept="audio/*" multiple hidden>
+</div>
+<h2 class="h2s" style="margin:18px 0 10px">3 · Match on</h2>
+<div class="seg light" role="group" aria-label="Match on" id="mode">
+<button type="button" data-m="overall" aria-pressed="true">Overall sound</button><button type="button" data-m="tone" aria-pressed="false">Tone &amp; character</button><button type="button" data-m="harmony" aria-pressed="false">Notes &amp; key</button><button type="button" data-m="groove" aria-pressed="false">Groove</button>
+</div>
+<div class="row simfilters">
+<label class="chk sm"><input type="checkbox" id="anyKey"> Any key (match transposed)</label>
+<label>Type <select id="fKind"><option value="">Any</option><option>One-shot</option><option>Loop</option><option>Phrase</option></select></label>
+</div>
+<div class="row"><button class="btn" id="go" type="button" disabled>Find similar</button><span class="note" id="goNote" role="status"></span></div>
+<div class="simprog" id="prog" hidden><i></i></div>
+</div>
+</div>
+<div class="secthead" style="margin-top:28px"><h2 class="h2s" id="resHead">Matches</h2><span class="note" id="resNote"></span></div>
+<div class="simres" id="results"><div class="empty">Load a sample, pick where to look, then press <b>Find similar</b>.</div></div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap foot">
+<div><p class="bye">Keep digging.</p><a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site">
+<div><b>Clear</b><a href="clear.html">How clearance works</a><a href="find.html">Find owners</a><a href="tracker.html">Clearance tracker</a><a href="sampleid.html">Sample ID</a></div>
+<div><b>Make</b><a href="crate.html">Crate digging</a><a href="library.html">Sample library</a><a href="similar.html">Find similar sounds</a><a href="beats.html">Beat maker</a></div>
+<div><b>Share</b><a href="challenge.html">Weekly challenge</a><a href="flips.html">Flips board</a><a href="market.html">Beat market</a><a href="charts.html">Charts</a><a href="visualizer.html">Visualizer</a></div>
+<div><b>You</b><a href="profile.html">Your profile</a><a href="feed.html">Following</a><a href="saved.html">Your crates</a><a href="inbox.html">Messages</a><button class="fxtoggle" type="button" aria-pressed="true">Tape effects: on</button><button class="fxtoggle installbtn" type="button" hidden>Install the app</button></div>
+</nav>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/ui.js?v=20261201h"></script>
+<script type="module" src="js/vhs.js?v=20261201h"></script>
+<script type="module" src="js/motion.js?v=20261201h"></script>
+<script type="module" src="js/profiles.js?v=20261201h"></script>
+<script type="module" src="js/similar.js?v=20261201h"></script>
+</body>
+</html>

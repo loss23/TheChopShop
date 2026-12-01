@@ -6,6 +6,8 @@ import { db, state, needSignIn, doc, setDoc, serverTimestamp } from './fb.js?v=2
 import { ensureProfile } from './profiles.js?v=20261201h';
 import { markStep } from './progress.js?v=20261201h';
 import { ac, toB64, wav, zip, floatToPCM, SR, MAXS } from './audio.js?v=20261201h';
+import { fingerprint as soundPrint, monoOfPCM } from './simfeat.js?v=20261201h';
+import { putHandoff } from './handoff.js?v=20261201h';
 
 const MAXP = 16;
 // 4x4 keyboard like an MPC: bottom row Z X C V = pads 1-4 … top row 1 2 3 4 = pads 13-16
@@ -679,7 +681,7 @@ function renderInspector(numbersOnly = false) {
   box.dataset.sel = String(sel);
   const o = c.o, kept = chops.filter(x => x.o.keep).length;
   box.innerHTML = `<div class="itop"><h3><span class="pswatch" style="background:${PADC[sel % 8]}"></span>Pad ${sel + 1} <span class="note">key ${KEYS[sel].toUpperCase()} · ${kept} of ${chops.length} pads go in the kit</span></h3>
-    <div class="row"><button class="btn sm" type="button" data-ia="play">▶ Play</button><button class="btn alt sm" type="button" data-ia="fit">Zoom to chop</button><button class="btn alt sm" type="button" data-ia="dup">Duplicate</button><button class="btn alt sm" type="button" data-ia="split">Split at hit</button><button class="btn alt sm" type="button" data-ia="like" title="Smart chop: find every hit that sounds like this pad">Find more like this</button><button class="btn alt sm danger" type="button" data-ia="del">Delete</button></div></div>
+    <div class="row"><button class="btn sm" type="button" data-ia="play">▶ Play</button><button class="btn alt sm" type="button" data-ia="fit">Zoom to chop</button><button class="btn alt sm" type="button" data-ia="dup">Duplicate</button><button class="btn alt sm" type="button" data-ia="split">Split at hit</button><button class="btn alt sm" type="button" data-ia="like" title="Smart chop: find every hit in this sample that sounds like this pad">Find more like this</button><button class="btn alt sm" type="button" data-ia="similar" title="Find similar sounds in the library or your own folder">Find similar ↗</button><button class="btn alt sm danger" type="button" data-ia="del">Delete</button></div></div>
     <div class="itimes">
       <label>Start <input id="iS" type="number" step="0.001" min="0" value="${c.s.toFixed(3)}"></label><span class="nudge"><button class="btn alt sm" type="button" data-ia="s-" title="5 ms earlier">−</button><button class="btn alt sm" type="button" data-ia="s+" title="5 ms later">+</button></span>
       <label>End <input id="iE" type="number" step="0.001" min="0" value="${c.e.toFixed(3)}"></label><span class="nudge"><button class="btn alt sm" type="button" data-ia="e-" title="5 ms earlier">−</button><button class="btn alt sm" type="button" data-ia="e+" title="5 ms later">+</button></span>
@@ -708,6 +710,13 @@ box.addEventListener('click', e => {
     case 'e-': nudge(sel, 'e', -5); break; case 'e+': nudge(sel, 'e', 5); break;
     case 'all': pushUndo(); chops.forEach(x => { x.o = { ...c.o, keep: x.o.keep }; }); render(); toast('Settings copied to every pad'); break;
     case 'like': useAsRef(sel); document.querySelector('.seg [data-mode=smart]').click(); $('#smWhat').value = 'match'; smartUI(); autoChop(); break;
+    case 'similar': {
+      const w = window.open('', '_blank');   // open now (inside the click) so it isn't blocked as a pop-up
+      renderChop(sel, { trim: true, norm: true }).then(pcm => putHandoff(new Blob([wav(pcm, SR)], { type: 'audio/wav' }), `Pad ${sel + 1}${fileLabel ? ' of ' + fileLabel.replace(/\.[^.]+$/, '').slice(0, 30) : ''}`))
+        .then(() => { if (w) w.location = 'similar.html?from=chop'; else location.href = 'similar.html?from=chop'; })
+        .catch(() => { w?.close(); toast('Couldn’t send that pad'); });
+      break;
+    }
     case 'reset': pushUndo(); c.o = { ...defOpts(), keep: c.o.keep }; render(); break;
   }
 });
@@ -847,7 +856,7 @@ $('#kitForm').addEventListener('submit', async e => {
       const c = chops[idx[n]]; if ((c.e - c.s) / Math.pow(2, c.o.pitch / 12) > MAXS) trimmed++;
       const pcm = await renderChop(idx[n], expOpts()), cid = `${id}-${n}`;
       await setDoc(doc(db, 'chopaudio', cid), { b64: toB64(pcm), sr: SR, pack: id, by: state.uid });
-      out2.push({ id: cid, d: +(pcm.length / SR).toFixed(2) });
+      out2.push({ id: cid, d: +(pcm.length / SR).toFixed(2), f: soundPrint(monoOfPCM(pcm, SR)) });   // fingerprint for Find similar
     }
     await setDoc(doc(db, 'packs', id), { name, src: $('#kSrc').value.trim().slice(0, 100), bpm: $('#kBpm').value.trim().slice(0, 6), key: $('#kKey').value.trim().slice(0, 12), rights: $('#kRights').value, tags: $('#kTags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean).slice(0, 8), chops: out2, by: state.uid, byName: (state.me.displayName || '').slice(0, 60), at: serverTimestamp() });
     msg.innerHTML = `Saved ${out2.length} chops${trimmed ? ` (${trimmed} trimmed to ${MAXS} s)` : ''}. <a href="beats.html?kit=${encodeURIComponent(id)}">Make a beat with it →</a>`; toast('Kit saved to the library');
