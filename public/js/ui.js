@@ -1,6 +1,6 @@
 // Shared interface on every page: grouped menus (dropdowns on desktop, a drawer on phones), the account
 // menu and bell, site search (Ctrl+K or /), offline support and the "Install app" button.
-import './navuser.js?v=20261201m';
+import './navuser.js?v=20261201n';
 
 const nav = document.querySelector('nav.top');
 const desktop = () => matchMedia('(hover: hover) and (min-width: 961px)').matches;
@@ -13,6 +13,10 @@ if (nav) {
       a.closest('.ngroup')?.classList.add('cur');
     }
   });
+  // colour-code the page by its section (Clear / Make / Share / You): header stripes, accents, active menu
+  const cur = nav.querySelector('.ngroup.cur > button, .ngroup.cur > a');
+  const sec = here === 'index.html' ? 'home' : (cur?.textContent || '').trim().toLowerCase().replace(/[^a-z]/g, '');
+  if (sec) document.documentElement.dataset.sec = sec;
 
   const menuBtn = nav.querySelector('.menubtn');
   const setOpen = (g, open) => {
@@ -73,7 +77,7 @@ if (nav) {
   sb.setAttribute('aria-label', 'Search the site');
   sb.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   nav.querySelector('#navUser')?.before(sb);
-  const openSearch = () => import('./search.js?v=20261201m').then(m => m.openSearch()).catch(e => console.error(e));
+  const openSearch = () => import('./search.js?v=20261201n').then(m => m.openSearch()).catch(e => console.error(e));
   sb.addEventListener('click', openSearch);
   document.addEventListener('keydown', e => {
     const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable;

@@ -1,7 +1,7 @@
 // Key & BPM finder page: one file -> full breakdown with listening checks; several files -> a batch table.
-import { $, esc, toast, download } from './core.js?v=20261201m';
-import { ac } from './audio.js?v=20261201m';
-import { analyze, compatible, NOTES } from './keybpm.js?v=20261201m';
+import { $, esc, toast, download } from './core.js?v=20261201n';
+import { ac } from './audio.js?v=20261201n';
+import { analyze, compatible, NOTES } from './keybpm.js?v=20261201n';
 
 const AUDIO_RE = /\.(wav|mp3|aif|aiff|flac|m4a|ogg|opus|aac)$/i;
 let one = null, chosenBpm = 0, rows = [], sortBy = 'name';

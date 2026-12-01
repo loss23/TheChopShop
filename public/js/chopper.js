@@ -1,14 +1,14 @@
 // Chopper: free chops (every pad has its own start and end), chop-as-you-listen, polyphonic pads with
 // per-pad sound settings (play mode, choke, pitch, gain, attack/release, filters, reverse), snapping,
 // scrub-while-dragging, undo/redo, keyboard + MIDI pads, and kit export with all settings baked in.
-import { $, esc, toast, PADC, download } from './core.js?v=20261201m';
-import { db, state, needSignIn, doc, setDoc, serverTimestamp } from './fb.js?v=20261201m';
-import { ensureProfile } from './profiles.js?v=20261201m';
-import { markStep } from './progress.js?v=20261201m';
-import { ac, toB64, wav, zip, floatToPCM, SR, MAXS } from './audio.js?v=20261201m';
-import { fingerprint as soundPrint, monoOfPCM } from './simfeat.js?v=20261201m';
-import { putHandoff } from './handoff.js?v=20261201m';
-import { detectKey, monoAt } from './keybpm.js?v=20261201m';
+import { $, esc, toast, PADC, download } from './core.js?v=20261201n';
+import { db, state, needSignIn, doc, setDoc, serverTimestamp } from './fb.js?v=20261201n';
+import { ensureProfile } from './profiles.js?v=20261201n';
+import { markStep } from './progress.js?v=20261201n';
+import { ac, toB64, wav, zip, floatToPCM, SR, MAXS } from './audio.js?v=20261201n';
+import { fingerprint as soundPrint, monoOfPCM } from './simfeat.js?v=20261201n';
+import { putHandoff } from './handoff.js?v=20261201n';
+import { detectKey, monoAt } from './keybpm.js?v=20261201n';
 
 const MAXP = 16;
 // 4x4 keyboard like an MPC: bottom row Z X C V = pads 1-4 … top row 1 2 3 4 = pads 13-16

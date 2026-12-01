@@ -1,8 +1,8 @@
 // Visualizer: animate a beat in the site's retro style and record it as a video, all in the browser.
 // Audio → AnalyserNode drives a canvas; canvas.captureStream + the audio go into MediaRecorder.
-import { $, toast, download } from './core.js?v=20261201m';
-import { state, onUser } from './fb.js?v=20261201m';
-import { myProfile, onProfiles } from './profiles.js?v=20261201m';
+import { $, toast, download } from './core.js?v=20261201n';
+import { state, onUser } from './fb.js?v=20261201n';
+import { myProfile, onProfiles } from './profiles.js?v=20261201n';
 
 const PAL = {
   light: { bg: '#f4ecdc', bg2: '#fbf6ec', ink: '#2a1a10', mute: '#7b6552', line: 'rgba(42,26,16,.14)' },

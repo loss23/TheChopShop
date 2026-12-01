@@ -1,21 +1,21 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201m';
-import { featureBtn } from './featured.js?v=20261201m';
-import { saveBtn } from './social.js?v=20261201m';
-import { markStep } from './progress.js?v=20261201m';
-import { reportBtn } from './report.js?v=20261201m';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201n';
+import { featureBtn } from './featured.js?v=20261201n';
+import { saveBtn } from './social.js?v=20261201n';
+import { markStep } from './progress.js?v=20261201n';
+import { reportBtn } from './report.js?v=20261201n';
 // Beat maker: 4 patterns (A-D) of 16 steps chained into a song, built-in synth drum kits (drumkits.js), chop rows
 // from a starter or library kit with per-step pitch, WAV/stems/MIDI export, saving, and remixing other beats.
-import { $, esc, toast, PADC, ms, download } from './core.js?v=20261201m';
-import { byline, onProfiles, ensureProfile, handleOf } from './profiles.js?v=20261201m';
-import { deleteBeat } from './content.js?v=20261201m';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201m';
-import { ac, getChop, floatToPCM, wav, zip, SR } from './audio.js?v=20261201m';
-import { KITS, KIT, DEFAULT_KIT, GM } from './drumkits.js?v=20261201m';
-import { starterKits, starterKitBufs, isStarter } from './starterkits.js?v=20261201m';
-import { STEPS, NPAT, LETTERS, blankPat, blankRow, encodeRow, decodeRow, songOf, stepDur as sd, trigger as trig, limiter, renderSeq } from './beatengine.js?v=20261201m';
-import { takeHandoff } from './handoff.js?v=20261201m';
-import { notify } from './notify.js?v=20261201m';
-import { embedBtn } from './embedcode.js?v=20261201m';
+import { $, esc, toast, PADC, ms, download } from './core.js?v=20261201n';
+import { byline, onProfiles, ensureProfile, handleOf } from './profiles.js?v=20261201n';
+import { deleteBeat } from './content.js?v=20261201n';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201n';
+import { ac, getChop, floatToPCM, wav, zip, SR } from './audio.js?v=20261201n';
+import { KITS, KIT, DEFAULT_KIT, GM } from './drumkits.js?v=20261201n';
+import { starterKits, starterKitBufs, isStarter } from './starterkits.js?v=20261201n';
+import { STEPS, NPAT, LETTERS, blankPat, blankRow, encodeRow, decodeRow, songOf, stepDur as sd, trigger as trig, limiter, renderSeq } from './beatengine.js?v=20261201n';
+import { takeHandoff } from './handoff.js?v=20261201n';
+import { notify } from './notify.js?v=20261201n';
+import { embedBtn } from './embedcode.js?v=20261201n';
 
 // presets: a pattern by row id (rows that the current kit doesn't have are skipped), plus an optional kit to switch to
 const PRESETS={

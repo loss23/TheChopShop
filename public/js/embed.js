@@ -1,10 +1,10 @@
 // Embeddable player (embed.html?t=<type>&id=<id>): battle entries, market previews, saved beats (rendered from
 // their pattern), library kits and starter kits. Audio loads only when someone presses play, to save reads.
-import { db, fbOk, doc, getDoc } from './fb.js?v=20261201m';
-import { ac, getChop, fromB64 } from './audio.js?v=20261201m';
-import { KIT, DEFAULT_KIT } from './drumkits.js?v=20261201m';
-import { starterKit, starterChop, isStarter } from './starterkits.js?v=20261201m';
-import { decodeRow, blankRow, songOf, renderSeq } from './beatengine.js?v=20261201m';
+import { db, fbOk, doc, getDoc } from './fb.js?v=20261201n';
+import { ac, getChop, fromB64 } from './audio.js?v=20261201n';
+import { KIT, DEFAULT_KIT } from './drumkits.js?v=20261201n';
+import { starterKit, starterChop, isStarter } from './starterkits.js?v=20261201n';
+import { decodeRow, blankRow, songOf, renderSeq } from './beatengine.js?v=20261201n';
 
 const qs = new URLSearchParams(location.search), type = qs.get('t'), id = (qs.get('id') || '').slice(0, 80), app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -1,8 +1,8 @@
 // Clearance tracker: private list of sample clearance requests, follow-up reminders and split sheets.
 // clearances/<id> = {by, title, track, master, pub, status, followUp, email, notes, split?, at, updatedAt}
-import { $, esc, toast, ms, modal, confirmDialog, copy } from './core.js?v=20261201m';
-import { db, fbOk, state, onUser, signIn, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, serverTimestamp } from './fb.js?v=20261201m';
-import { refreshDue, today } from './notify.js?v=20261201m';
+import { $, esc, toast, ms, modal, confirmDialog, copy } from './core.js?v=20261201n';
+import { db, fbOk, state, onUser, signIn, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, serverTimestamp } from './fb.js?v=20261201n';
+import { refreshDue, today } from './notify.js?v=20261201n';
 
 export const STATUSES = ['Idea', 'Request sent', 'Negotiating', 'Cleared', 'Denied', 'Replayed instead', 'Dropped'];
 const PILL = { 'Idea': '', 'Request sent': 'warn', 'Negotiating': 'warn', 'Cleared': 'ok', 'Denied': 'red', 'Replayed instead': 'ok', 'Dropped': '' };

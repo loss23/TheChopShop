@@ -1,6 +1,6 @@
 // Home hero: a sliced waveform whose 8 slices are playable drum pads (click, tap or keys 1–8).
-import { $ } from './core.js?v=20261201m';
-import './profiles.js?v=20261201m';
+import { $ } from './core.js?v=20261201n';
+import './profiles.js?v=20261201n';
 
 const hs=$('#heroSvg');
 const SOUNDS=['Kick','Hat','Snare','Hat','Kick','Clap','O-hat','Rim'];
@@ -48,9 +48,9 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
 }
 
 // ---------- getting started + weekly challenge ----------
-import { STEPS, done, hidden, hide } from './progress.js?v=20261201m';
-import { db, fbOk, doc, getDoc } from './fb.js?v=20261201m';
-import { weekStart } from './votes.js?v=20261201m';
+import { STEPS, done, hidden, hide } from './progress.js?v=20261201n';
+import { db, fbOk, doc, getDoc } from './fb.js?v=20261201n';
+import { weekStart } from './votes.js?v=20261201n';
 function renderSteps(){
   const box=document.getElementById('getStarted');if(!box)return;
   const d=done(),n=STEPS.filter(([k])=>d[k]).length;
@@ -66,9 +66,9 @@ renderSteps();document.addEventListener('cs-step',renderSteps);
 if(fbOk)getDoc(doc(db,'challenges','dg_'+weekStart().toISOString().slice(0,10))).then(s=>{if(s.exists()){const c=s.data();const t=document.getElementById('chalTitle');if(t)t.textContent=`Flip “${c.title}”${c.artist?' by '+c.artist:''}${c.year?' ('+c.year+')':''}`}}).catch(()=>{});
 
 // ---------- featured picks (admins choose them; playable ones get a live player) ----------
-import { collection, query, orderBy, limit, onSnapshot, state, onUser } from './fb.js?v=20261201m';
-import { esc } from './core.js?v=20261201m';
-import { FEAT_TYPES, featLink, playable, unfeature } from './featured.js?v=20261201m';
+import { collection, query, orderBy, limit, onSnapshot, state, onUser } from './fb.js?v=20261201n';
+import { esc } from './core.js?v=20261201n';
+import { FEAT_TYPES, featLink, playable, unfeature } from './featured.js?v=20261201n';
 let feats = [];
 function renderFeatured() {
   const box = document.getElementById('featured'); if (!box) return;

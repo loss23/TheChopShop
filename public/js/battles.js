@@ -1,18 +1,18 @@
 // Beat battles. Open battles: anyone enters until entries close, then the community votes. 1v1 callouts:
 // the host names one producer, who has to accept. Entries are 60-second clips stored like market previews
 // (22 kHz mono PCM split across battleaudio docs), volume-matched so the loudest beat doesn't win by default.
-import { $, esc, safeUrl, toast, modal, ms } from './core.js?v=20261201m';
-import { featureBtn } from './featured.js?v=20261201m';
-import { embedBtn } from './embedcode.js?v=20261201m';
-import { db, fbOk, state, onUser, signIn, canDelete, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201m';
-import { byline, onProfiles, ensureProfile, handleOf, HANDLE } from './profiles.js?v=20261201m';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201m';
-import { reportBtn } from './report.js?v=20261201m';
-import { notify } from './notify.js?v=20261201m';
-import { deleteBattle, deleteBattleEntry } from './content.js?v=20261201m';
-import { starterKits } from './starterkits.js?v=20261201m';
-import { bracket, tPhase, roundsOf, roundStart, roundVoteStart, roundEnd, tournamentEnd, matchOf, leaderboard, seasonOf, POINTS } from './battlestats.js?v=20261201m';
-import { deleteTournament } from './content.js?v=20261201m';
+import { $, esc, safeUrl, toast, modal, ms } from './core.js?v=20261201n';
+import { featureBtn } from './featured.js?v=20261201n';
+import { embedBtn } from './embedcode.js?v=20261201n';
+import { db, fbOk, state, onUser, signIn, canDelete, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201n';
+import { byline, onProfiles, ensureProfile, handleOf, HANDLE } from './profiles.js?v=20261201n';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201n';
+import { reportBtn } from './report.js?v=20261201n';
+import { notify } from './notify.js?v=20261201n';
+import { deleteBattle, deleteBattleEntry } from './content.js?v=20261201n';
+import { starterKits } from './starterkits.js?v=20261201n';
+import { bracket, tPhase, roundsOf, roundStart, roundVoteStart, roundEnd, tournamentEnd, matchOf, leaderboard, seasonOf, POINTS } from './battlestats.js?v=20261201n';
+import { deleteTournament } from './content.js?v=20261201n';
 
 const SR = 22050, CLIP = 60, PART = 200000, DAY = 86400000, HOUR = 3600000;
 let battles = [], allEntries = [], entries = [], votes = [], openId = null, unsubDetail = [], tab = 'live';

@@ -1,6 +1,6 @@
 // "Embed" buttons: give people iframe code for a player (embed.html) they can paste into a blog, Linktree-style
 // page or forum. Types: beat, battleentry, listing (market preview), kit (library kit), starter (starter kit).
-import { esc, toast, modal } from './core.js?v=20261201m';
+import { esc, toast, modal } from './core.js?v=20261201n';
 
 export const embedUrl = (type, id) => new URL(`embed.html?t=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`, location.href).href;
 export const embedBtn = (type, id, title = '') => `<button type="button" class="btn ghost sm" data-embed="${esc(type)}" data-embed-id="${esc(id)}" data-embed-title="${esc(String(title).slice(0, 80))}" title="Get code to put this player on another site">&lt;/&gt; Embed</button>`;
