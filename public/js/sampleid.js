@@ -1,13 +1,13 @@
 // Sample ID: post a clip or a link + timestamp, others suggest the source, the asker marks the right answer.
 // idrequests/<id> = {title, desc, link, time, parts, dur, solved, solvedBy, by, byName, at}
 // idaudio/<id>-<n> = 20 s mono clip at 22.05 kHz in base64 chunks; idanswers/<id> = {req, artist, title, year, link, note, by, byName, at}
-import { $, esc, safeUrl, toast, ms, confirmDialog } from './core.js?v=20261201f';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201f';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201f';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201f';
-import { reportBtn } from './report.js?v=20261201f';
-import { notify } from './notify.js?v=20261201f';
-import { myName } from './social.js?v=20261201f';
+import { $, esc, safeUrl, toast, ms, confirmDialog } from './core.js?v=20261201g';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201g';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201g';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201g';
+import { reportBtn } from './report.js?v=20261201g';
+import { notify } from './notify.js?v=20261201g';
+import { myName } from './social.js?v=20261201g';
 
 const SR = 22050, MAX = 20, PART = 200000;
 let reqs = [], answers = [], view = 'open', srcBuf = null, playing = null;

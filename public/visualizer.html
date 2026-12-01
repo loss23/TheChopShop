@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261201f">
+<link rel="stylesheet" href="styles.css?v=20261201g">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -44,7 +44,7 @@
 <button class="menubtn" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
 </div></nav>
 <main id="main">
-<header class="pagehead compact"><div class="wrap"><div><span class="track">SHARE · VISUALIZER</span><h1>Visualizer</h1><p>Turn a beat into an animated video for Instagram, TikTok or YouTube. Pick a retro style, add a title and cover, and record a clip. It all happens in your browser.</p></div><svg class="reels" viewBox="0 0 200 128" aria-hidden="true"><rect x="2" y="2" width="196" height="124" rx="14" fill="var(--paper)" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="14" width="164" height="44" rx="5" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><rect x="18" y="40" width="164" height="4.5" fill="var(--yel)"/><rect x="18" y="44.5" width="164" height="4.5" fill="var(--red)"/><rect x="18" y="49" width="164" height="4.5" fill="var(--rust)"/><rect x="18" y="53.5" width="164" height="4.5" fill="var(--deep)"/><rect x="28" y="22" width="70" height="5" rx="2.5" fill="currentColor" opacity=".8"/><rect x="28" y="31" width="44" height="4" rx="2" fill="currentColor" opacity=".35"/><rect x="46" y="70" width="108" height="36" rx="18" fill="currentColor"/><g class="reel"><circle cx="70" cy="88" r="13" fill="var(--paper)"/><path d="M70 77v6M70 93v6M59 88h6M75 88h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><g class="reel"><circle cx="130" cy="88" r="13" fill="var(--paper)"/><path d="M130 77v6M130 93v6M119 88h6M135 88h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><circle cx="22" cy="112" r="3" fill="currentColor" opacity=".4"/><circle cx="178" cy="112" r="3" fill="currentColor" opacity=".4"/></svg></div></header>
+<header class="pagehead compact"><div class="wrap"><div><span class="track">SHARE · VISUALIZER</span><h1>Visualizer</h1><p>Turn a beat into an animated video for Instagram, TikTok or YouTube. Pick one of eight retro styles, stack effects on top, add a title and cover, and record a clip. It all happens in your browser.</p></div><svg class="reels" viewBox="0 0 200 128" aria-hidden="true"><rect x="2" y="2" width="196" height="124" rx="14" fill="var(--paper)" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="14" width="164" height="44" rx="5" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><rect x="18" y="40" width="164" height="4.5" fill="var(--yel)"/><rect x="18" y="44.5" width="164" height="4.5" fill="var(--red)"/><rect x="18" y="49" width="164" height="4.5" fill="var(--rust)"/><rect x="18" y="53.5" width="164" height="4.5" fill="var(--deep)"/><rect x="28" y="22" width="70" height="5" rx="2.5" fill="currentColor" opacity=".8"/><rect x="28" y="31" width="44" height="4" rx="2" fill="currentColor" opacity=".35"/><rect x="46" y="70" width="108" height="36" rx="18" fill="currentColor"/><g class="reel"><circle cx="70" cy="88" r="13" fill="var(--paper)"/><path d="M70 77v6M70 93v6M59 88h6M75 88h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><g class="reel"><circle cx="130" cy="88" r="13" fill="var(--paper)"/><path d="M130 77v6M130 93v6M119 88h6M135 88h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><circle cx="22" cy="112" r="3" fill="currentColor" opacity=".4"/><circle cx="178" cy="112" r="3" fill="currentColor" opacity=".4"/></svg></div></header>
 <section class="band"><div class="wrap vizgrid">
 <div class="vizstage">
 <div class="vizframe"><canvas id="viz" width="1080" height="1080" aria-label="Visualizer preview"></canvas></div>
@@ -58,7 +58,7 @@
 <div class="drop" id="vDrop" tabindex="0" role="button"><b>Drop a beat here</b> or click to choose one<br><span class="note">WAV, MP3, AIFF, FLAC, M4A. It stays in your browser.</span></div>
 <input type="file" id="vFile" accept="audio/*" hidden>
 <div class="vizsec"><span class="vlabel">Style</span><div class="seg light" role="group" aria-label="Style">
-<button type="button" data-style="sunset" aria-pressed="true">Sunset</button><button type="button" data-style="deck" aria-pressed="false">Tape deck</button><button type="button" data-style="vinyl" aria-pressed="false">Vinyl</button><button type="button" data-style="scope" aria-pressed="false">Scope</button></div></div>
+<button type="button" data-style="sunset" aria-pressed="true">Sunset</button><button type="button" data-style="deck" aria-pressed="false">Tape deck</button><button type="button" data-style="vinyl" aria-pressed="false">Vinyl</button><button type="button" data-style="scope" aria-pressed="false">Scope</button><button type="button" data-style="eq" aria-pressed="false">Hi-fi EQ</button><button type="button" data-style="horizon" aria-pressed="false">Horizon</button><button type="button" data-style="lava" aria-pressed="false">Lava lamp</button><button type="button" data-style="ripple" aria-pressed="false">Ripples</button></div></div>
 <div class="vizsec"><span class="vlabel">Format</span><div class="seg light" role="group" aria-label="Format">
 <button type="button" data-size="square" aria-pressed="true">Square 1:1</button><button type="button" data-size="vertical" aria-pressed="false">Vertical 9:16</button><button type="button" data-size="wide" aria-pressed="false">Wide 16:9</button></div></div>
 <div class="vizsec"><span class="vlabel">Colours</span><div class="seg light" role="group" aria-label="Colours">
@@ -67,7 +67,11 @@
 <div class="full"><label for="vTitle">Title</label><input id="vTitle" maxlength="60" placeholder="Your beat’s name"></div>
 <div class="full"><label for="vArtist">Artist</label><input id="vArtist" maxlength="40" placeholder="@yourname"></div>
 <div class="full"><label for="vCover">Cover image (optional)</label><input id="vCover" type="file" accept="image/*"></div>
-<label class="chk full"><input type="checkbox" id="vFx" checked> Tape effects (scanlines, grain, colour bleed)</label>
+<div class="full vizfx"><span class="vlabel">Effects</span>
+<label class="chk"><input type="checkbox" id="vFx" checked> Tape (scanlines, grain, tracking glitches)</label>
+<label class="chk"><input type="checkbox" id="vPunch"> Bass punch (picture kicks on every hit)</label>
+<label class="chk"><input type="checkbox" id="vSplit"> Colour split (misaligned tape head)</label>
+<label class="chk"><input type="checkbox" id="vGlow"> Light leak and vignette</label></div>
 </div>
 <div class="vizsec vizexport">
 <span class="vlabel">Export a video</span>
@@ -91,10 +95,10 @@
 </nav>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="js/ui.js?v=20261201f"></script>
-<script type="module" src="js/vhs.js?v=20261201f"></script>
-<script type="module" src="js/motion.js?v=20261201f"></script>
-<script type="module" src="js/profiles.js?v=20261201f"></script>
-<script type="module" src="js/visualizer.js?v=20261201f"></script>
+<script type="module" src="js/ui.js?v=20261201g"></script>
+<script type="module" src="js/vhs.js?v=20261201g"></script>
+<script type="module" src="js/motion.js?v=20261201g"></script>
+<script type="module" src="js/profiles.js?v=20261201g"></script>
+<script type="module" src="js/visualizer.js?v=20261201g"></script>
 </body>
 </html>

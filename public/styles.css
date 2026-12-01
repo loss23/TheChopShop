@@ -918,3 +918,6 @@ a.nitem:hover{background:var(--bg)}
 .btn.rec{animation:recpulse 1.2s ease-in-out infinite}
 @keyframes recpulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 30%,transparent)}}
 @media(max-width:900px){.vizgrid{grid-template-columns:minmax(0,1fr)}.vizstage{position:static}}
+
+.vizctl .seg{flex-wrap:wrap;border-radius:18px}
+.vizfx{display:grid;gap:6px}

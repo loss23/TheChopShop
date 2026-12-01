@@ -1,8 +1,8 @@
 // Site search (Ctrl+K, / or the magnifier in the top bar): pages, producers, kits, flips, beats,
 // beats for sale and Sample ID requests. Loads its data the first time it opens.
-import { esc } from './core.js?v=20261201f';
-import { db, fbOk, collection, getDocs, query, orderBy, limit } from './fb.js?v=20261201f';
-import { profiles } from './profiles.js?v=20261201f';
+import { esc } from './core.js?v=20261201g';
+import { db, fbOk, collection, getDocs, query, orderBy, limit } from './fb.js?v=20261201g';
+import { profiles } from './profiles.js?v=20261201g';
 
 const PAGES = [
   ['How clearance works', 'clear.html', 'The two copyrights, the steps, the myths'],

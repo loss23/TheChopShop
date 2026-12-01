@@ -1,8 +1,8 @@
 // Visualizer: animate a beat in the site's retro style and record it as a video, all in the browser.
 // Audio → AnalyserNode drives a canvas; canvas.captureStream + the audio go into MediaRecorder.
-import { $, toast, download } from './core.js?v=20261201f';
-import { state, onUser } from './fb.js?v=20261201f';
-import { myProfile, onProfiles } from './profiles.js?v=20261201f';
+import { $, toast, download } from './core.js?v=20261201g';
+import { state, onUser } from './fb.js?v=20261201g';
+import { myProfile, onProfiles } from './profiles.js?v=20261201g';
 
 const PAL = {
   light: { bg: '#f4ecdc', bg2: '#fbf6ec', ink: '#2a1a10', mute: '#7b6552', line: 'rgba(42,26,16,.14)' },
@@ -12,7 +12,7 @@ const STRIPE = ['#e9a92a', '#e2581b', '#c24a18', '#7e3412'];
 const SIZES = { square: [1080, 1080], vertical: [1080, 1920], wide: [1920, 1080] };
 
 const cv = $('#viz'), g = cv.getContext('2d');
-const opt = { style: 'sunset', size: 'square', theme: 'light', fx: true };
+const opt = { style: 'sunset', size: 'square', theme: 'light', fx: true, punch: false, split: false, glow: false };
 let actx = null, buf = null, src = null, analyser = null, out = null, dest = null, gainOut = null;
 let playing = false, startAt = 0, offset = 0, rot = 0, cover = null, recorder = null, recEnd = 0, recStart = 0;
 let freq = new Uint8Array(1024), wave = new Uint8Array(2048), bass = 0, level = 0, fileName = '';
@@ -64,7 +64,16 @@ function analyse() {
   let b = 0; for (let i = 2; i < 12; i++) b += freq[i]; b /= 10 * 255;
   let l = 0; for (let i = 0; i < 300; i++) l += freq[i]; l /= 300 * 255;
   bass += (b - bass) * 0.35; level += (l - level) * 0.25;
+  // a "hit": bass jumps clearly above its recent average (drives ripples and punch)
+  // a kick shows up as a sudden jump in the low end from one frame to the next, even over a bassline
+  bassAvg += (b - bassAvg) * 0.05;
+  const t = performance.now();
+  hit = playing && b > 0.2 && b - prevB > Math.max(0.05, b * 0.08) && t - lastHit > 180;
+  prevB = b;
+  if (hit) lastHit = t;
+  hitGlow = hit ? 1 : hitGlow * 0.9;
 }
+let bassAvg = 0, prevB = 0, hit = false, lastHit = 0, hitGlow = 0;
 // log-spaced bands so bass and treble both get room
 function bands(n) {
   const outB = new Array(n), max = freq.length * 0.7;
@@ -186,7 +195,99 @@ const STYLES = {
     drawTitle(P, W, H, W * 0.07, H > W ? H * 0.14 : 140 * u);
     if (cover) { const s = 220 * u; g.drawImage(cover, W - s - 60 * u, H - s - 60 * u, s, s); g.strokeStyle = P.ink; g.lineWidth = 6 * u; g.strokeRect(W - s - 60 * u, H - s - 60 * u, s, s); }
   },
+  eq(P, W, H) {
+    // 70s hi-fi graphic equalizer: LED blocks with falling peak caps on a wood-grain panel
+    const u = Math.min(W, H) / 1080;
+    g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+    const pw = W * 0.88, ph = Math.min(H * 0.5, pw * 0.62), px0 = (W - pw) / 2, py0 = H > W ? H * 0.3 : H * 0.28;
+    const wood = g.createLinearGradient(0, py0, 0, py0 + ph);
+    wood.addColorStop(0, '#6b3a1c'); wood.addColorStop(0.5, '#874b24'); wood.addColorStop(1, '#5a2f16');
+    g.fillStyle = '#2a1a10'; rr(px0 + 10 * u, py0 + 14 * u, pw, ph, 28 * u); g.fill();
+    g.fillStyle = wood; rr(px0, py0, pw, ph, 28 * u); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2 * u;
+    for (let k = 0; k < 9; k++) { g.beginPath(); const y = py0 + ph * (k + 0.5) / 9; g.moveTo(px0 + 20 * u, y); g.bezierCurveTo(px0 + pw * 0.3, y - 6 * u, px0 + pw * 0.6, y + 8 * u, px0 + pw - 20 * u, y); g.stroke(); }
+    const sx = px0 + pw * 0.06, sw = pw * 0.88, sy = py0 + ph * 0.12, sh = ph * 0.76;
+    g.fillStyle = '#16100a'; rr(sx, sy, sw, sh, 14 * u); g.fill();
+    const n = 20, rows = 14, cw = sw / n, chh = sh / rows, b = bands(n);
+    peaks.length = n;
+    for (let i = 0; i < n; i++) {
+      const lv = Math.min(rows, Math.round(Math.pow(b[i], 1.2) * rows));
+      peaks[i] = Math.max((peaks[i] || 0) - 0.15, lv);
+      for (let r = 0; r < rows; r++) {
+        const on = r < lv, c = r < rows * 0.55 ? STRIPE[0] : r < rows * 0.85 ? STRIPE[1] : '#ff3b1f';
+        g.fillStyle = on ? c : 'rgba(255,248,236,.06)';
+        g.fillRect(sx + i * cw + cw * 0.14, sy + sh - (r + 1) * chh + chh * 0.18, cw * 0.72, chh * 0.64);
+      }
+      const pr = Math.min(rows - 1, Math.floor(peaks[i]));
+      if (peaks[i] > 0.5) { g.fillStyle = '#fff8ec'; g.fillRect(sx + i * cw + cw * 0.14, sy + sh - (pr + 1) * chh + chh * 0.18, cw * 0.72, chh * 0.64); }
+    }
+    g.font = font(30 * u, 'mono'); g.fillStyle = 'rgba(255,248,236,.7)'; g.textAlign = 'center';
+    ['60', '250', '1K', '4K', '16K'].forEach((t, k) => g.fillText(t, sx + sw * (0.06 + k * 0.22), py0 + ph * 0.96));
+    drawTitle(P, W, H, W / 2, H > W ? H * 0.18 : py0 - 80 * u, 'center');
+  },
+  horizon(P, W, H) {
+    // a sun sinking into a moving perspective floor; the sun's slices breathe with the bass
+    const u = Math.min(W, H) / 1080, hz = H * (H > W ? 0.52 : 0.56), cx = W / 2;
+    const sky = g.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, P.bg); sky.addColorStop(1, opt.theme === 'dark' ? '#4a1f0c' : '#f6d9a8');
+    g.fillStyle = sky; g.fillRect(0, 0, W, hz);
+    const R = Math.min(W, H) * (0.24 + bass * 0.04);
+    g.save(); g.beginPath(); g.arc(cx, hz, R, Math.PI, 0); g.clip();
+    const sun = g.createLinearGradient(0, hz - R, 0, hz);
+    sun.addColorStop(0, STRIPE[0]); sun.addColorStop(0.6, STRIPE[1]); sun.addColorStop(1, STRIPE[2]);
+    g.fillStyle = sun; g.fillRect(cx - R, hz - R, R * 2, R);
+    g.fillStyle = sky;
+    for (let k = 0; k < 6; k++) { const y = hz - R * 0.08 - k * R * 0.13, th = R * (0.012 + k * 0.012) * (1 + bass); g.fillRect(cx - R, y - th, R * 2, th); }
+    g.restore();
+    g.fillStyle = opt.theme === 'dark' ? '#170d06' : '#2a1a10'; g.fillRect(0, hz, W, H - hz);
+    scroll = (scroll + (playing ? 0.012 + level * 0.03 : 0)) % 1;
+    g.strokeStyle = STRIPE[1]; g.lineWidth = 3 * u;
+    for (let k = 0; k < 14; k++) { const z = (k + scroll) / 14, y = hz + Math.pow(z, 2.2) * (H - hz); g.globalAlpha = 0.25 + z * 0.75; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.globalAlpha = 0.8;
+    for (let k = -12; k <= 12; k++) { g.beginPath(); g.moveTo(cx + k * W * 0.02, hz); g.lineTo(cx + k * W * 0.22, H); g.stroke(); }
+    g.globalAlpha = 1;
+    // mountains of spectrum on the horizon
+    const b = bands(40); g.fillStyle = opt.theme === 'dark' ? '#2d1408' : '#7e3412'; g.beginPath(); g.moveTo(0, hz);
+    for (let i = 0; i < 40; i++) { const x = W * i / 39, side = Math.abs(i - 19.5) / 19.5; g.lineTo(x, hz - b[i] * H * 0.12 * (0.3 + side)); }
+    g.lineTo(W, hz); g.fill();
+    drawTitle(P, W, H, W * 0.07, H > W ? H * 0.14 : 130 * u);
+  },
+  lava(P, W, H) {
+    // lava lamp: warm blobs drifting up and down, swelling with the bass
+    const u = Math.min(W, H) / 1080;
+    g.fillStyle = opt.theme === 'dark' ? '#1b0f08' : '#f3dfc0'; g.fillRect(0, 0, W, H);
+    if (!blobs.length) for (let i = 0; i < 9; i++) blobs.push({ x: Math.random(), y: Math.random(), r: 0.05 + Math.random() * 0.06, sp: 0.0006 + Math.random() * 0.0012, ph: Math.random() * 6.28, c: STRIPE[i % 4] });
+    const t = performance.now() / 1000;
+    g.save(); g.globalCompositeOperation = opt.theme === 'dark' ? 'screen' : 'source-over';
+    const b = bands(9);
+    for (const [i, o] of blobs.entries()) {
+      if (playing) o.ph += o.sp * (1 + level * 6) * 16;
+      const x = W * (0.15 + 0.7 * (o.x + 0.06 * Math.sin(t * 0.3 + i))), y = H * (0.5 + 0.38 * Math.sin(o.ph)), r = Math.min(W, H) * o.r * (1 + b[i] * 0.9 + bass * 0.3);
+      const grd = g.createRadialGradient(x, y, r * 0.1, x, y, r);
+      grd.addColorStop(0, o.c); grd.addColorStop(0.7, o.c); grd.addColorStop(1, o.c + '00');   // fade to the same colour, no dark fringe
+      g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    drawTitle(P, W, H, W * 0.07, H > W ? H * 0.12 : 130 * u);
+  },
+  ripple(P, W, H) {
+    // every kick sends a ring out from the centre; the core glows with the level
+    const u = Math.min(W, H) / 1080, cx = W / 2, cy = H / 2;
+    g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+    if (hit) rings.push({ r: 40 * u, c: STRIPE[rings.length % 4], w: (14 + bass * 30) * u });
+    const maxR = Math.hypot(W, H) / 2;
+    for (const o of rings) { o.r += (8 + level * 18) * u; o.w *= 0.985; }
+    while (rings.length && rings[0].r > maxR) rings.shift();
+    for (const o of rings) { g.globalAlpha = Math.max(0, 1 - o.r / maxR); g.strokeStyle = o.c; g.lineWidth = o.w; g.beginPath(); g.arc(cx, cy, o.r, 0, Math.PI * 2); g.stroke(); }
+    g.globalAlpha = 1;
+    const cr = (90 + level * 120) * u;
+    for (let k = 0; k < 4; k++) { g.fillStyle = STRIPE[k]; g.beginPath(); g.arc(cx, cy, cr * (1 - k * 0.2), 0, Math.PI * 2); g.fill(); }
+    if (cover) { const s = cr * 0.9; g.save(); g.beginPath(); g.arc(cx, cy, s, 0, Math.PI * 2); g.clip(); g.drawImage(cover, cx - s, cy - s, s * 2, s * 2); g.restore(); }
+    drawTitle(P, W, H, W / 2, H > W ? H * 0.88 : H - 90 * u, 'center');
+  },
 };
+let peaks = [], rings = [], blobs = [], scroll = 0;
+
 function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function reel(x, y, r, a) {
   g.fillStyle = '#fbf6ec'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
@@ -207,11 +308,39 @@ function tapeFx(W, H) {
   if (playing && Math.random() < 0.04 + bass * 0.08) { const y = Math.random() * H; g.fillStyle = 'rgba(255,248,236,.12)'; g.fillRect(0, y, W, 6 + Math.random() * 30); }
 }
 
+// colour split: ghost copies pushed apart by the bass, like a misaligned tape head
+const off = document.createElement('canvas'), og = off.getContext('2d');
+function colourSplit(W, H) {
+  // half-resolution copy: 4x less work, and the softness reads as colour bleed
+  const w2 = W >> 1, h2 = H >> 1;
+  if (off.width !== w2 || off.height !== h2) { off.width = w2; off.height = h2; }
+  og.drawImage(cv, 0, 0, w2, h2);
+  const d = (3 + bass * 16 + hitGlow * 10) * Math.min(W, H) / 1080;
+  g.save(); g.globalAlpha = 0.28; g.globalCompositeOperation = opt.theme === 'dark' ? 'screen' : 'multiply';
+  g.drawImage(off, d, 0, W, H); g.drawImage(off, -d, d * 0.3, W, H); g.restore();
+}
+// warm light leak + vignette, drifting slowly
+function lightLeak(W, H) {
+  const t = performance.now() / 4000, x = W * (0.5 + 0.45 * Math.sin(t)), y = H * (0.3 + 0.25 * Math.cos(t * 1.3));
+  const leak = g.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.6);
+  leak.addColorStop(0, `rgba(255,150,40,${0.18 + hitGlow * 0.12})`); leak.addColorStop(1, 'rgba(255,150,40,0)');
+  g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = leak; g.fillRect(0, 0, W, H); g.restore();
+  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+  v.addColorStop(0, 'rgba(20,8,0,0)'); v.addColorStop(1, 'rgba(20,8,0,.45)');
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+
 function frame() {
   analyse();
   const [W, H] = SIZES[opt.size];
   const P = PAL[opt.theme];
-  STYLES[opt.style](P, W, H);
+  if (opt.punch) {   // bass punch: the whole picture kicks in on every hit
+    const z = 1 + hitGlow * 0.045 + bass * 0.015;
+    g.save(); g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2);
+    STYLES[opt.style](P, W, H); g.restore();
+  } else STYLES[opt.style](P, W, H);
+  if (opt.split) colourSplit(W, H);
+  if (opt.glow) lightLeak(W, H);
   if (opt.fx) tapeFx(W, H);
   if (buf) { const p = now() / dur(); g.fillStyle = STRIPE[1]; g.fillRect(0, H - 8, W * p, 8); }
   if (!document.activeElement || document.activeElement.id !== 'vSeek') $('#vSeek').value = buf ? Math.round(now() / dur() * 1000) : 0;
@@ -280,6 +409,7 @@ document.querySelectorAll('[data-style],[data-size],[data-theme]').forEach(b => 
   if (k === 'size') setSize();
 }));
 $('#vFx').addEventListener('change', e => { opt.fx = e.target.checked; });
+for (const k of ['punch', 'split', 'glow']) $('#v' + k[0].toUpperCase() + k.slice(1)).addEventListener('change', e => { opt[k] = e.target.checked; });
 $('#vPlay').addEventListener('click', () => playing ? pause() : play());
 $('#vSeek').addEventListener('input', e => { if (!buf) return; const t = e.target.value / 1000 * dur(); if (playing) play(t); else offset = t; });
 $('#vRec').addEventListener('click', () => recorder ? stopRec() : startRec());

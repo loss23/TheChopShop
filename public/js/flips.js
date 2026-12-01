@@ -1,11 +1,11 @@
-import { reportBtn } from './report.js?v=20261201f';
-import { saveBtn, myName } from './social.js?v=20261201f';
-import { notify } from './notify.js?v=20261201f';
-import { markStep } from './progress.js?v=20261201f';
-import { $, esc, safeUrl, toast, ms } from './core.js?v=20261201f';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201f';
-import { deleteFlip } from './content.js?v=20261201f';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201f';
+import { reportBtn } from './report.js?v=20261201g';
+import { saveBtn, myName } from './social.js?v=20261201g';
+import { notify } from './notify.js?v=20261201g';
+import { markStep } from './progress.js?v=20261201g';
+import { $, esc, safeUrl, toast, ms } from './core.js?v=20261201g';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201g';
+import { deleteFlip } from './content.js?v=20261201g';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201g';
 
 let flips=[],props=[];
 /* ---------- flips ---------- */
