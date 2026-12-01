@@ -1,14 +1,14 @@
 // Crate digging: thumb through a 3D crate of records.
 // Crates: Records (Discogs), Public-domain 78s (Internet Archive), Chop Shop kits, My crate (saved).
 // Per record: tracklist, tempo/key (analysed from a Deezer preview or the archive audio), artist info, clearance info.
-import { $, esc, toast, PADC, flash, ms } from './core.js?v=20261130m';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261130m';
-import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261130m';
-import { getChop, playBuf, ac } from './audio.js?v=20261130m';
-import { matchDir, PD_RECORDING_YEAR, PD_WORK_YEAR } from './rights.js?v=20261130m';
-import { analyze } from './analyze.js?v=20261130m';
-import { putHandoff } from './handoff.js?v=20261130m';
-import { youtubeApiKey, discogsToken } from '../crate-config.js?v=20261130m';
+import { $, esc, toast, PADC, flash, ms } from './core.js?v=20261130n';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
+import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261130n';
+import { getChop, playBuf, ac } from './audio.js?v=20261130n';
+import { matchDir, PD_RECORDING_YEAR, PD_WORK_YEAR } from './rights.js?v=20261130n';
+import { analyze } from './analyze.js?v=20261130n';
+import { putHandoff } from './handoff.js?v=20261130n';
+import { youtubeApiKey, discogsToken } from '../crate-config.js?v=20261130n';
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=t=>new Promise(r=>setTimeout(r,t));

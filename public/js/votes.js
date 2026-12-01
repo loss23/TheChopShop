@@ -1,8 +1,8 @@
 // Props on kits ("chops"). One vote doc per (kit, user): kitvotes/<kitId>_<uid>.
 // Powers the Props button on kit cards and the weekly Charts page.
-import { esc, toast } from './core.js?v=20261130m';
-import { db, fbOk, state, onUser, signIn, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp } from './fb.js?v=20261130m';
-import { ms } from './core.js?v=20261130m';
+import { esc, toast } from './core.js?v=20261130n';
+import { db, fbOk, state, onUser, signIn, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp } from './fb.js?v=20261130n';
+import { ms } from './core.js?v=20261130n';
 
 export let votes=[];let loaded=false;const subs=new Set();
 export const onVotes=cb=>{subs.add(cb);if(loaded)cb()};

@@ -1,6 +1,6 @@
 // "Report" buttons for kits, flips, beats and profiles. Any page that renders reportBtn() gets the handler.
-import { esc, toast, modal } from './core.js?v=20261130m';
-import { db, fbOk, state, signIn, doc, setDoc, serverTimestamp } from './fb.js?v=20261130m';
+import { esc, toast, modal } from './core.js?v=20261130n';
+import { db, fbOk, state, signIn, doc, setDoc, serverTimestamp } from './fb.js?v=20261130n';
 
 export const REASONS=[
   ['uncleared','Uncleared or ripped copyrighted audio'],

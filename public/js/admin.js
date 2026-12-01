@@ -1,10 +1,10 @@
 // Admin page: report queue, all user content, users (ban / reset profile / admin role).
-import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261130m';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261130m';
-import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261130m';
-import { deleteKit, deleteFlip, deleteBeat, deleteListing } from './content.js?v=20261130m';
-import { getChop, playBuf } from './audio.js?v=20261130m';
-import { REASONS } from './report.js?v=20261130m';
+import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261130n';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
+import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261130n';
+import { deleteKit, deleteFlip, deleteBeat, deleteListing } from './content.js?v=20261130n';
+import { getChop, playBuf } from './audio.js?v=20261130n';
+import { REASONS } from './report.js?v=20261130n';
 
 const REASON=Object.fromEntries(REASONS);
 const TYPE_LABEL={kit:'Kit',flip:'Flip',beat:'Beat',listing:'Listing',user:'Profile'};

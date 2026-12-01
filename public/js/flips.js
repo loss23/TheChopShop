@@ -1,8 +1,8 @@
-import { reportBtn } from './report.js?v=20261130m';
-import { $, esc, safeUrl, toast, ms } from './core.js?v=20261130m';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261130m';
-import { deleteFlip } from './content.js?v=20261130m';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130m';
+import { reportBtn } from './report.js?v=20261130n';
+import { $, esc, safeUrl, toast, ms } from './core.js?v=20261130n';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261130n';
+import { deleteFlip } from './content.js?v=20261130n';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
 
 let flips=[],props=[];
 /* ---------- flips ---------- */

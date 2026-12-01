@@ -19,8 +19,9 @@ if(!reduce){
   document.querySelectorAll('footer .bye').forEach(split);
 }
 
-// scroll reveals for the page's static layout (lists rendered later by page scripts aren't touched)
-if(!reduce&&!off&&'IntersectionObserver' in window){
+// scroll reveals on the home page only; tool pages show everything at once.
+// Anything still hidden after 1.5 s is revealed anyway, so content never stays invisible.
+if(!reduce&&!off&&'IntersectionObserver' in window&&document.querySelector('.hero')){
   const SEL=['.pagehead p','.side','.tracks li','.flowhead','.flowlist li','.steps li','.myth','.two > .card','.sub > h2','.sub > p','.nextup',
     '#findForm','.chartbar','.transport','.libhead','.autochop','.drop','#saveForm','.chartgrid .side','.hero .lede','.hero .ctas','.deck'].join(',');
   const els=[...document.querySelectorAll(SEL)];
@@ -29,4 +30,5 @@ if(!reduce&&!off&&'IntersectionObserver' in window){
     const sib=el.parentElement?[...el.parentElement.children].filter(c=>els.includes(c)):[];const k=Math.max(0,sib.indexOf(el));
     el.style.setProperty('--d',`${Math.min(k,8)*70}ms`);el.classList.add('rv');io.observe(el);
   });
+  setTimeout(()=>els.forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight*1.5)el.classList.add('in')}),1500);
 }

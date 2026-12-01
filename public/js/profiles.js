@@ -1,6 +1,6 @@
 // User profiles: unique @username, display name, profile picture. Also renders the nav user chip.
-import { $, esc, toast, modal, PADC } from './core.js?v=20261130m';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from './fb.js?v=20261130m';
+import { $, esc, toast, modal, PADC } from './core.js?v=20261130n';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from './fb.js?v=20261130n';
 
 export const profiles=new Map();
 let loaded=false;const subs=new Set();
