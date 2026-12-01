@@ -895,3 +895,26 @@ a.nitem:hover{background:var(--bg)}
 .mega{white-space:nowrap;padding-right:10px}
 .mega{margin-bottom:.28em}
 @supports (font-size:1cqi){@media(max-width:760px){.mega{font-size:clamp(56px,29cqi,118px)}}}
+
+/* Visualizer */
+.vizgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:24px;align-items:start}
+.vizstage{position:sticky;top:84px;display:grid;gap:12px}
+.vizframe{aspect-ratio:1/1;margin:0 auto;width:100%;display:grid;place-items:center;background:var(--dark);border-radius:16px;border:1.5px solid var(--ink);box-shadow:5px 5px 0 var(--yel);overflow:hidden}
+.vizframe canvas{width:100%;height:100%;object-fit:contain;display:block}
+.viztransport{display:flex;align-items:center;gap:12px}
+.viztransport input[type=range]{flex:1;accent-color:var(--red)}
+.viztransport .vt{font-size:20px;min-width:110px;text-align:right}
+.vizctl{display:grid;gap:16px}
+.vizsec{display:grid;gap:8px}
+.vlabel{font:18px VT323,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
+.seg.light{background:var(--bg);border:1px solid var(--line)}
+.seg.light button{color:var(--ink)}
+.seg.light button:hover:not([aria-pressed=true]){background:var(--paper)}
+.vizform{gap:12px}
+.vizctl .drop{border-color:var(--line2)}
+.vizctl .drop:hover,.vizctl .drop.over{border-color:var(--red);background:color-mix(in srgb,var(--yel) 10%,transparent)}
+.vizexport{border-top:1px dashed var(--line2);padding-top:14px}
+.vbar{height:8px;border-radius:99px;background:var(--bg);overflow:hidden}.vbar i{display:block;height:100%;width:0;background:var(--stripe)}
+.btn.rec{animation:recpulse 1.2s ease-in-out infinite}
+@keyframes recpulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 30%,transparent)}}
+@media(max-width:900px){.vizgrid{grid-template-columns:minmax(0,1fr)}.vizstage{position:static}}

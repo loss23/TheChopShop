@@ -1,8 +1,8 @@
 // Site search (Ctrl+K, / or the magnifier in the top bar): pages, producers, kits, flips, beats,
 // beats for sale and Sample ID requests. Loads its data the first time it opens.
-import { esc } from './core.js?v=20261201d';
-import { db, fbOk, collection, getDocs, query, orderBy, limit } from './fb.js?v=20261201d';
-import { profiles } from './profiles.js?v=20261201d';
+import { esc } from './core.js?v=20261201f';
+import { db, fbOk, collection, getDocs, query, orderBy, limit } from './fb.js?v=20261201f';
+import { profiles } from './profiles.js?v=20261201f';
 
 const PAGES = [
   ['How clearance works', 'clear.html', 'The two copyrights, the steps, the myths'],
@@ -16,6 +16,7 @@ const PAGES = [
   ['Flips board', 'flips.html', 'What people made from samples'],
   ['Beat market', 'market.html', 'Buy and sell beats outright'],
   ['Charts', 'charts.html', 'The week’s most-propped kits and flips'],
+  ['Visualizer', 'visualizer.html', 'Turn a beat into a video for socials'],
   ['Following', 'feed.html', 'New posts from producers you follow'],
   ['Your crates', 'saved.html', 'Things you saved'],
   ['Messages', 'inbox.html', 'Beat market conversations'],

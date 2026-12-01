@@ -279,3 +279,7 @@ All of these use Firestore only (no paid services). Republish `firestore.rules` 
 Discogs records get a **Chop it on YouTube** section: pick one of the release's videos or paste any YouTube link, and it loads in YouTube's official embedded player with 16 **cue pads**. Tap an empty pad (or press 1–8, Q–I) while it plays to drop a cue; tap it again to jump there. Shift+tap moves a cue, right-click clears it. It also has playback speed, play-while-held and loop-the-chop modes, tap tempo, "spread 16 cues", copy timestamps and "Add to clearance tracker" (pre-fills a request with the portions you used). Cues are remembered per video in the browser.
 
 The audio is **never downloaded or recorded**: YouTube's terms don't allow extracting audio, and ripped commercial audio can't go in the library anyway. So these chops are for finding and practising; to make a kit, record or license the part yourself, or use the public-domain 78s, which load straight into the chopper. Some uploaders turn off embedding, and those videos show an "Open on YouTube" link instead.
+
+### Visualizer (`visualizer.html`)
+
+Drop in a beat and it animates in one of four retro styles (Sunset, Tape deck, Vinyl, Scope), in square, vertical (9:16) or wide formats, with Paper or Night colours, a title, artist name and optional cover. **Record video** captures from the playhead in real time (15, 30 or 60 seconds, or the whole track) using the browser's MediaRecorder. It prefers H.264 + AAC .mp4 and falls back to H.264 + Opus .mp4 or .webm, depending on the browser. Nothing is uploaded.

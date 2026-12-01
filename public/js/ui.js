@@ -1,6 +1,6 @@
 // Shared interface on every page: grouped menus (dropdowns on desktop, a drawer on phones), the account
 // menu and bell, site search (Ctrl+K or /), offline support and the "Install app" button.
-import './navuser.js?v=20261201d';
+import './navuser.js?v=20261201f';
 
 const nav = document.querySelector('nav.top');
 const desktop = () => matchMedia('(hover: hover) and (min-width: 961px)').matches;
@@ -73,7 +73,7 @@ if (nav) {
   sb.setAttribute('aria-label', 'Search the site');
   sb.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   nav.querySelector('#navUser')?.before(sb);
-  const openSearch = () => import('./search.js?v=20261201d').then(m => m.openSearch()).catch(e => console.error(e));
+  const openSearch = () => import('./search.js?v=20261201f').then(m => m.openSearch()).catch(e => console.error(e));
   sb.addEventListener('click', openSearch);
   document.addEventListener('keydown', e => {
     const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable;

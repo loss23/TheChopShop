@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualizer · The Chop Shop</title>
+<meta name="description" content="Turn a beat into a retro animated video for Instagram, TikTok or YouTube. Runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261201f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3b2416">
+<meta property="og:image" content="icon-512.png">
+</head>
+<body data-ch="00" data-tape="VISUALIZER">
+<a class="skip" href="#main">Skip to content</a>
+<nav class="top" aria-label="Main"><div class="wrap">
+<a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a>
+<div class="navlinks" id="navMenu">
+<div class="ngroup"><button class="ngbtn" type="button" aria-expanded="false">Clear</button><div class="ngpanel">
+<a class="l" href="clear.html"><b>How clearance works</b><em>The two copyrights, the steps, the myths</em></a>
+<a class="l" href="find.html"><b>Find owners</b><em>Who to ask, and a ready-to-send request</em></a>
+<a class="l" href="tracker.html"><b>Clearance tracker</b><em>Track requests, follow-ups and split sheets</em></a>
+<a class="l" href="sampleid.html"><b>Sample ID</b><em>Ask the community where a sample is from</em></a>
+</div></div>
+<div class="ngroup"><button class="ngbtn" type="button" aria-expanded="false">Make</button><div class="ngpanel">
+<a class="l" href="crate.html"><b>Crate digging</b><em>Flip through records for something to sample</em></a>
+<a class="l" href="library.html"><b>Sample library</b><em>Chop a sample into pads, or grab a shared kit</em></a>
+<a class="l" href="beats.html"><b>Beat maker</b><em>Sequence chops and drums, export WAV, MIDI or stems</em></a>
+</div></div>
+<div class="ngroup"><button class="ngbtn" type="button" aria-expanded="false">Share</button><div class="ngpanel">
+<a class="l" href="challenge.html"><b>Weekly challenge</b><em>Everyone flips the same public-domain record</em></a>
+<a class="l" href="flips.html"><b>Flips board</b><em>Post what you made from a sample</em></a>
+<a class="l" href="market.html"><b>Beat market</b><em>Buy and sell beats outright</em></a>
+<a class="l" href="visualizer.html"><b>Visualizer</b><em>Turn a beat into a video for socials</em></a>
+<a class="l" href="charts.html"><b>Charts</b><em>This week’s most-propped kits and flips</em></a>
+</div></div>
+</div>
+<div class="navuser" id="navUser"></div>
+<button class="menubtn" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
+</div></nav>
+<main id="main">
+<header class="pagehead compact"><div class="wrap"><div><span class="track">SHARE · VISUALIZER</span><h1>Visualizer</h1><p>Turn a beat into an animated video for Instagram, TikTok or YouTube. Pick a retro style, add a title and cover, and record a clip. It all happens in your browser.</p></div><svg class="reels" viewBox="0 0 200 128" aria-hidden="true"><rect x="2" y="2" width="196" height="124" rx="14" fill="var(--paper)" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="14" width="164" height="44" rx="5" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><rect x="18" y="40" width="164" height="4.5" fill="var(--yel)"/><rect x="18" y="44.5" width="164" height="4.5" fill="var(--red)"/><rect x="18" y="49" width="164" height="4.5" fill="var(--rust)"/><rect x="18" y="53.5" width="164" height="4.5" fill="var(--deep)"/><rect x="28" y="22" width="70" height="5" rx="2.5" fill="currentColor" opacity=".8"/><rect x="28" y="31" width="44" height="4" rx="2" fill="currentColor" opacity=".35"/><rect x="46" y="70" width="108" height="36" rx="18" fill="currentColor"/><g class="reel"><circle cx="70" cy="88" r="13" fill="var(--paper)"/><path d="M70 77v6M70 93v6M59 88h6M75 88h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><g class="reel"><circle cx="130" cy="88" r="13" fill="var(--paper)"/><path d="M130 77v6M130 93v6M119 88h6M135 88h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><circle cx="22" cy="112" r="3" fill="currentColor" opacity=".4"/><circle cx="178" cy="112" r="3" fill="currentColor" opacity=".4"/></svg></div></header>
+<section class="band"><div class="wrap vizgrid">
+<div class="vizstage">
+<div class="vizframe"><canvas id="viz" width="1080" height="1080" aria-label="Visualizer preview"></canvas></div>
+<div class="viztransport">
+<button class="btn" type="button" id="vPlay" disabled>▶ Play</button>
+<input type="range" id="vSeek" min="0" max="1000" value="0" aria-label="Position" disabled>
+<span class="vt" id="vTime">0:00 / 0:00</span>
+</div>
+</div>
+<div class="vizctl card">
+<div class="drop" id="vDrop" tabindex="0" role="button"><b>Drop a beat here</b> or click to choose one<br><span class="note">WAV, MP3, AIFF, FLAC, M4A. It stays in your browser.</span></div>
+<input type="file" id="vFile" accept="audio/*" hidden>
+<div class="vizsec"><span class="vlabel">Style</span><div class="seg light" role="group" aria-label="Style">
+<button type="button" data-style="sunset" aria-pressed="true">Sunset</button><button type="button" data-style="deck" aria-pressed="false">Tape deck</button><button type="button" data-style="vinyl" aria-pressed="false">Vinyl</button><button type="button" data-style="scope" aria-pressed="false">Scope</button></div></div>
+<div class="vizsec"><span class="vlabel">Format</span><div class="seg light" role="group" aria-label="Format">
+<button type="button" data-size="square" aria-pressed="true">Square 1:1</button><button type="button" data-size="vertical" aria-pressed="false">Vertical 9:16</button><button type="button" data-size="wide" aria-pressed="false">Wide 16:9</button></div></div>
+<div class="vizsec"><span class="vlabel">Colours</span><div class="seg light" role="group" aria-label="Colours">
+<button type="button" data-theme="light" aria-pressed="true">Paper</button><button type="button" data-theme="dark" aria-pressed="false">Night</button></div></div>
+<div class="form vizform">
+<div class="full"><label for="vTitle">Title</label><input id="vTitle" maxlength="60" placeholder="Your beat’s name"></div>
+<div class="full"><label for="vArtist">Artist</label><input id="vArtist" maxlength="40" placeholder="@yourname"></div>
+<div class="full"><label for="vCover">Cover image (optional)</label><input id="vCover" type="file" accept="image/*"></div>
+<label class="chk full"><input type="checkbox" id="vFx" checked> Tape effects (scanlines, grain, colour bleed)</label>
+</div>
+<div class="vizsec vizexport">
+<span class="vlabel">Export a video</span>
+<div class="row"><select id="vLen" aria-label="Length" style="width:auto"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">60 seconds</option><option value="0">Whole track</option></select>
+<label class="chk sm"><input type="checkbox" id="vMute"> Mute while recording</label></div>
+<p class="note" style="margin:0">Records from where the playhead is, in real time. Move the slider to pick the best part first.</p>
+<div class="row"><button class="btn hot" type="button" id="vRec" disabled>● Record video</button><span class="note" id="vRecMsg" role="status"></span></div>
+<div class="vbar" hidden><i id="vRecBar"></i></div>
+<p class="note" style="margin:0">Only post audio you made or have the rights to. Videos with uncleared samples can get muted or taken down.</p>
+</div>
+</div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap foot">
+<div><p class="bye">Keep digging.</p><a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site">
+<div><b>Clear</b><a href="clear.html">How clearance works</a><a href="find.html">Find owners</a><a href="tracker.html">Clearance tracker</a><a href="sampleid.html">Sample ID</a></div>
+<div><b>Make</b><a href="crate.html">Crate digging</a><a href="library.html">Sample library</a><a href="beats.html">Beat maker</a></div>
+<div><b>Share</b><a href="challenge.html">Weekly challenge</a><a href="flips.html">Flips board</a><a href="market.html">Beat market</a><a href="charts.html">Charts</a><a href="visualizer.html">Visualizer</a></div>
+<div><b>You</b><a href="profile.html">Your profile</a><a href="feed.html">Following</a><a href="saved.html">Your crates</a><a href="inbox.html">Messages</a><button class="fxtoggle" type="button" aria-pressed="true">Tape effects: on</button><button class="fxtoggle installbtn" type="button" hidden>Install the app</button></div>
+</nav>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/ui.js?v=20261201f"></script>
+<script type="module" src="js/vhs.js?v=20261201f"></script>
+<script type="module" src="js/motion.js?v=20261201f"></script>
+<script type="module" src="js/profiles.js?v=20261201f"></script>
+<script type="module" src="js/visualizer.js?v=20261201f"></script>
+</body>
+</html>
