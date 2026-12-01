@@ -1,10 +1,10 @@
 // Per-user social data shared across pages: follows, saved crates and unread messages.
 // Follow and Save buttons can be rendered anywhere with followBtn() / saveBtn(); clicks are handled here.
-import { esc, toast, modal } from './core.js?v=20261201c';
-import { db, fbOk, state, onUser, signIn, collection, doc, setDoc, deleteDoc, onSnapshot, query, where, serverTimestamp } from './fb.js?v=20261201c';
-import { handleOf } from './profiles.js?v=20261201c';
-import { notify } from './notify.js?v=20261201c';
-import { markStep } from './progress.js?v=20261201c';
+import { esc, toast, modal } from './core.js?v=20261201d';
+import { db, fbOk, state, onUser, signIn, collection, doc, setDoc, deleteDoc, onSnapshot, query, where, serverTimestamp } from './fb.js?v=20261201d';
+import { handleOf } from './profiles.js?v=20261201d';
+import { notify } from './notify.js?v=20261201d';
+import { markStep } from './progress.js?v=20261201d';
 
 const subs = new Set();
 export const onSocial = cb => { subs.add(cb); cb(); };

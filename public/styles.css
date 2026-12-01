@@ -887,3 +887,11 @@ a.nitem:hover{background:var(--bg)}
 .getstarted>.btn.ghost{grid-column:1/-1}
 @media(max-width:860px){.getstarted .gslist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.chalbanner{grid-template-columns:minmax(0,1fr)}.chalbanner .btn{grid-column:1;grid-row:auto;justify-self:start}.getstarted .gslist{grid-template-columns:minmax(0,1fr)}}
+
+/* hero title: sized to its own column so "The Chop" always fits on one line */
+.hero-copy{container-type:inline-size}
+@supports (font-size:1cqi){.mega{font-size:clamp(60px,40cqi,170px)}}
+.mega .w{display:inline-block;white-space:nowrap}
+.mega{white-space:nowrap;padding-right:10px}
+.mega{margin-bottom:.28em}
+@supports (font-size:1cqi){@media(max-width:760px){.mega{font-size:clamp(56px,29cqi,118px)}}}

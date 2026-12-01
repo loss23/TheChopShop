@@ -7,15 +7,30 @@ let off=false;try{off=localStorage.getItem('vhs-off')==='1'}catch{}
 // split text into per-letter spans (keeps <br> and spaces, keeps an accessible label)
 function split(el){
   if(!el||el.dataset.split)return;el.dataset.split='1';
+  const orig=el.innerHTML;
   const label=(el.innerText||el.textContent).replace(/\s+/g,' ').trim();el.setAttribute('aria-label',label);
   let i=0;const walk=n=>{[...n.childNodes].forEach(c=>{
-    if(c.nodeType===3){const f=document.createDocumentFragment();for(const ch of c.textContent){if(/\s/.test(ch)){f.appendChild(document.createTextNode(ch));continue}const s=document.createElement('span');s.className='ch';s.style.setProperty('--i',i++);s.setAttribute('aria-hidden','true');s.textContent=ch;f.appendChild(s)}c.replaceWith(f)}
+    if(c.nodeType===3){
+      // letters of one word stay together in a no-wrap box, so a line can never break mid-word
+      const f=document.createDocumentFragment();
+      for(const part of c.textContent.split(/(\s+)/)){
+        if(!part)continue;if(/^\s+$/.test(part)){f.appendChild(document.createTextNode(part));continue}
+        const w=document.createElement('span');w.className='w';w.setAttribute('aria-hidden','true');
+        for(const ch of part){const s=document.createElement('span');s.className='ch';s.style.setProperty('--i',i++);s.textContent=ch;w.appendChild(s)}
+        f.appendChild(w);
+      }
+      c.replaceWith(f);
+    }
     else if(c.nodeType===1&&c.tagName!=='BR')walk(c);
   })};walk(el);
+  return {orig,count:i};
 }
 
 if(!reduce){
-  split(document.querySelector('.mega'));
+  // the drop-in runs on per-letter boxes; afterwards the title goes back to plain text so the font's
+  // kerning and the layered shadow render properly (letter boxes let shadows overlap the next letter)
+  const mega=document.querySelector('.mega'),r=split(mega);
+  if(r)setTimeout(()=>{mega.innerHTML=r.orig;mega.classList.add('settled');fitTitle()},r.count*45+120+950);
   document.querySelectorAll('footer .bye').forEach(split);
 }
 
@@ -32,3 +47,15 @@ if(!reduce&&!off&&'IntersectionObserver' in window&&document.querySelector('.her
   });
   setTimeout(()=>els.forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight*1.5)el.classList.add('in')}),1500);
 }
+
+// Keep the hero title on its three lines at any width and with any font: start from the CSS size,
+// then shrink just enough if the widest line is wider than the column (runs once the web font loads).
+function fitTitle(){
+  const el=document.querySelector('.mega');if(!el)return;
+  el.style.fontSize='';
+  const over=el.scrollWidth-el.clientWidth;
+  if(over>1){const px=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.floor(px*el.clientWidth/el.scrollWidth*0.98)+'px'}
+}
+fitTitle();
+document.fonts?.ready.then(fitTitle);
+let fitT=0;addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(fitTitle,120)});
