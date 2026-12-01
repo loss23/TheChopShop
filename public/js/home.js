@@ -1,6 +1,6 @@
 // Home hero: a sliced waveform whose 8 slices are playable drum pads (click, tap or keys 1–8).
-import { $ } from './core.js?v=20261130n';
-import './profiles.js?v=20261130n';
+import { $ } from './core.js?v=20261201a';
+import './profiles.js?v=20261201a';
 
 const hs=$('#heroSvg');
 const SOUNDS=['Kick','Hat','Snare','Hat','Kick','Clap','O-hat','Rim'];
@@ -46,3 +46,21 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
   };
   requestAnimationFrame(loop);
 }
+
+// ---------- getting started + weekly challenge ----------
+import { STEPS, done, hidden, hide } from './progress.js?v=20261201a';
+import { db, fbOk, doc, getDoc } from './fb.js?v=20261201a';
+import { weekStart } from './votes.js?v=20261201a';
+function renderSteps(){
+  const box=document.getElementById('getStarted');if(!box)return;
+  const d=done(),n=STEPS.filter(([k])=>d[k]).length;
+  if(hidden()||n===STEPS.length){box.hidden=true;return}
+  box.hidden=false;
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 class="h2s" style="margin:0">Getting started</h2><span class="note">${n} of ${STEPS.length} done</span></div>
+    <div class="gsbar"><i style="width:${Math.round(n/STEPS.length*100)}%"></i></div>
+    <ol class="gslist">${STEPS.map(([k,t,href,sub])=>`<li class="${d[k]?'done':''}"><a href="${href}"><span class="gscheck" aria-hidden="true">${d[k]?'✓':''}</span><span><b>${t}</b><em>${sub}</em></span></a></li>`).join('')}</ol>
+    <button class="btn ghost sm" type="button" id="gsHide">Hide this</button>`;
+  document.getElementById('gsHide').onclick=()=>{hide(true);renderSteps()};
+}
+renderSteps();document.addEventListener('cs-step',renderSteps);
+if(fbOk)getDoc(doc(db,'challenges',weekStart().toISOString().slice(0,10))).then(s=>{if(s.exists()){const c=s.data();const t=document.getElementById('chalTitle');if(t)t.textContent=`Flip “${c.title}”${c.artist?' by '+c.artist:''}${c.year?' ('+c.year+')':''}`}}).catch(()=>{});

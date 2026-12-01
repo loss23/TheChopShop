@@ -1,14 +1,15 @@
 // Crate digging: thumb through a 3D crate of records.
+import { markStep } from './progress.js?v=20261201a';
 // Crates: Records (Discogs), Public-domain 78s (Internet Archive), Chop Shop kits, My crate (saved).
 // Per record: tracklist, tempo/key (analysed from a Deezer preview or the archive audio), artist info, clearance info.
-import { $, esc, toast, PADC, flash, ms } from './core.js?v=20261130n';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
-import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261130n';
-import { getChop, playBuf, ac } from './audio.js?v=20261130n';
-import { matchDir, PD_RECORDING_YEAR, PD_WORK_YEAR } from './rights.js?v=20261130n';
-import { analyze } from './analyze.js?v=20261130n';
-import { putHandoff } from './handoff.js?v=20261130n';
-import { youtubeApiKey, discogsToken } from '../crate-config.js?v=20261130n';
+import { $, esc, toast, PADC, flash, ms } from './core.js?v=20261201a';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201a';
+import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261201a';
+import { getChop, playBuf, ac } from './audio.js?v=20261201a';
+import { matchDir, PD_RECORDING_YEAR, PD_WORK_YEAR } from './rights.js?v=20261201a';
+import { analyze } from './analyze.js?v=20261201a';
+import { putHandoff } from './handoff.js?v=20261201a';
+import { youtubeApiKey, discogsToken } from '../crate-config.js?v=20261201a';
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=t=>new Promise(r=>setTimeout(r,t));
@@ -179,7 +180,7 @@ function infoGrid(r,a){
     ${r.labels&&r.labels.length?metaRow('Label',r.labels.map(l=>esc(l.name)+(l.cat&&l.cat!=='[none]'?` <span class="note">${esc(l.cat)}</span>`:'')).join('<br>')):''}
   </dl>`;
 }
-function renderPanel(){
+function renderPanel(){if(records[cur])markStep('dig');
   const r=records[cur];if(!r){panel.innerHTML='';return}
   const cover=https(r.cover)?`<img src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
   const head=`<div class="rechead"><div class="reccover" style="--art:${artBg(r.key)}">${cover}</div><div><span class="vt rsrc">${r.src==='pd'?'PUBLIC-DOMAIN 78':r.src==='kit'?'CHOP SHOP KIT':'RECORD'} · ${cur+1}/${records.length}</span><h2>${esc(r.title)}</h2>${r.artist?`<p class="recartist">${esc(r.artist)}</p>`:''}${r.src==='kit'?`<p class="recartist">${byline(r.kit.by,r.kit.byName)}</p>`:''}</div></div>`;

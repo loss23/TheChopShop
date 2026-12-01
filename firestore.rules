@@ -44,7 +44,8 @@ service cloud.firestore {
     match /flips/{id} {
       allow read: if true;
       allow create: if ownsNew()
-        && request.resource.data.keys().hasOnly(['title','link','sample','type','bpm','status','rights','how','by','byName','at'])
+        && request.resource.data.keys().hasOnly(['title','link','sample','type','bpm','status','rights','how','challenge','by','byName','at'])
+        && (!('challenge' in request.resource.data) || (request.resource.data.challenge is string && request.resource.data.challenge.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && str(request.resource.data.title, 80) && request.resource.data.title.size() > 0
         && str(request.resource.data.sample, 120) && request.resource.data.sample.size() > 0
         && str(request.resource.data.link, 300)
@@ -210,7 +211,7 @@ service cloud.firestore {
       allow create: if active()
         && request.resource.data.keys().hasOnly(['type','target','owner','label','reason','note','by','status','at'])
         && request.resource.data.by == request.auth.uid
-        && request.resource.data.type in ['kit', 'flip', 'beat', 'listing', 'user']
+        && request.resource.data.type in ['kit', 'flip', 'beat', 'listing', 'user', 'idrequest']
         && str(request.resource.data.target, 128) && str(request.resource.data.owner, 128)
         && id == request.resource.data.type + '_' + request.resource.data.target + '_' + request.auth.uid
         && request.resource.data.reason in ['uncleared', 'scam', 'rights-label', 'offensive', 'spam', 'other']
@@ -241,6 +242,165 @@ service cloud.firestore {
       allow create: if isAdmin() && request.resource.data.keys().hasOnly(['by', 'at']) && request.resource.data.by == request.auth.uid;
       allow update: if false;
       allow delete: if isAdmin();
+    }
+    // ---------- Weekly flip challenge: one public-domain record per week, doc id = the Monday (YYYY-MM-DD) ----------
+    match /challenges/{week} {
+      allow read: if true;
+      allow create: if active() && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['ia','title','artist','year','file','by','at'])
+        && request.resource.data.by == request.auth.uid
+        && str(request.resource.data.ia, 120) && request.resource.data.ia.size() > 0
+        && str(request.resource.data.title, 120) && str(request.resource.data.artist, 120)
+        && str(request.resource.data.year, 4) && str(request.resource.data.file, 200)
+        && request.resource.data.at == request.time;
+      allow update, delete: if isAdmin();   // admins can swap a week's record
+    }
+
+    // ---------- Clearance tracker: private to each user ----------
+    function validClearance(d) {
+      return str(d.title, 120) && d.title.size() > 0 && str(d.track, 80) && str(d.master, 120) && str(d.pub, 160)
+        && d.status in ['Idea', 'Request sent', 'Negotiating', 'Cleared', 'Denied', 'Replayed instead', 'Dropped']
+        && str(d.followUp, 10) && str(d.email, 4000) && str(d.notes, 2000)
+        && (!('split' in d) || (d.split is map && d.split.rows is list && d.split.rows.size() <= 12));
+    }
+    match /clearances/{id} {
+      allow read, delete: if signedIn() && resource.data.by == request.auth.uid;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['title','track','master','pub','status','followUp','email','notes','split','by','at','updatedAt'])
+        && validClearance(request.resource.data)
+        && request.resource.data.at == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn() && resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['title','track','master','pub','status','followUp','email','notes','split','by','at','updatedAt'])
+        && request.resource.data.by == resource.data.by && request.resource.data.at == resource.data.at
+        && validClearance(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // ---------- Saved crates: saves/<uid>_<type>_<id>, private ----------
+    match /saves/{id} {
+      allow read, delete: if signedIn() && resource.data.by == request.auth.uid;
+      allow create: if ownsNew() && id.matches('^' + request.auth.uid + '_.*')
+        && request.resource.data.keys().hasOnly(['type','refId','title','sub','crate','by','at'])
+        && request.resource.data.type in ['kit', 'flip', 'beat', 'listing']
+        && str(request.resource.data.refId, 64) && str(request.resource.data.title, 80)
+        && str(request.resource.data.sub, 80) && str(request.resource.data.crate, 40) && request.resource.data.crate.size() > 0
+        && request.resource.data.at == request.time;
+      allow update: if signedIn() && resource.data.by == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crate'])
+        && str(request.resource.data.crate, 40) && request.resource.data.crate.size() > 0;
+    }
+
+    // ---------- Follows: follows/<follower>_<target>. Public, so profiles can show counts ----------
+    match /follows/{id} {
+      allow read: if true;
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['by','target','at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.target is string && request.resource.data.target != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.target
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+
+    // ---------- Notifications: only the recipient can read, mark read or delete them ----------
+    match /notifs/{id} {
+      allow read, delete: if signedIn() && resource.data.to == request.auth.uid;
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['to','from','fromName','type','text','link','read','at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && request.resource.data.type in ['comment', 'props', 'follow', 'answer', 'accepted', 'message', 'report']
+        && (request.resource.data.type != 'report' || isAdmin())
+        && str(request.resource.data.fromName, 60) && str(request.resource.data.text, 140)
+        && str(request.resource.data.link, 200) && (request.resource.data.link == '' || request.resource.data.link.matches('^[a-z]+[.]html.*'))
+        && request.resource.data.read == false
+        && request.resource.data.at == request.time;
+      allow update: if signedIn() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+    }
+
+    // ---------- Sample ID: requests, 20 s clips, answers ----------
+    match /idrequests/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['title','desc','link','time','parts','dur','solved','solvedBy','by','byName','at'])
+        && str(request.resource.data.title, 100) && request.resource.data.title.size() > 0
+        && str(request.resource.data.desc, 500) && str(request.resource.data.time, 20)
+        && str(request.resource.data.link, 300) && (request.resource.data.link == '' || request.resource.data.link.matches('^https://.*'))
+        && request.resource.data.parts is int && request.resource.data.parts >= 0 && request.resource.data.parts <= 4
+        && request.resource.data.dur is number && request.resource.data.dur <= 21
+        && request.resource.data.solved == '' && request.resource.data.solvedBy == ''
+        && str(request.resource.data.byName, 60)
+        && request.resource.data.at == request.time;
+      // the asker marks an answer as correct
+      allow update: if signedIn() && resource.data.by == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solved', 'solvedBy'])
+        && str(request.resource.data.solved, 40) && str(request.resource.data.solvedBy, 128);
+      allow delete: if ownsOld();
+    }
+    match /idaudio/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['b64','sr','part','req','by'])
+        && request.resource.data.b64 is string && request.resource.data.b64.size() <= 600000
+        && request.resource.data.sr == 22050 && request.resource.data.part is int && request.resource.data.part >= 0 && request.resource.data.part < 4
+        && str(request.resource.data.req, 40) && id == request.resource.data.req + '-' + string(request.resource.data.part);
+      allow update: if false;
+      allow delete: if ownsOld();
+    }
+    match /idanswers/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['req','artist','title','year','link','note','by','byName','at'])
+        && exists(/databases/$(database)/documents/idrequests/$(request.resource.data.req))
+        && str(request.resource.data.artist, 80) && request.resource.data.artist.size() > 0
+        && str(request.resource.data.title, 100) && request.resource.data.title.size() > 0
+        && str(request.resource.data.year, 4) && str(request.resource.data.note, 300)
+        && str(request.resource.data.link, 300) && (request.resource.data.link == '' || request.resource.data.link.matches('^https://.*'))
+        && str(request.resource.data.byName, 60)
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.by == request.auth.uid || isAdmin()
+        || !exists(/databases/$(database)/documents/idrequests/$(resource.data.req))
+        || get(/databases/$(database)/documents/idrequests/$(resource.data.req)).data.by == request.auth.uid);
+    }
+
+    // ---------- Beat market messages: only the two people in a conversation can read them ----------
+    match /msgs/{id} {
+      allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['from','to','listing','listingTitle','text','read','at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && str(request.resource.data.listing, 64) && str(request.resource.data.listingTitle, 80)
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+        && request.resource.data.read == false
+        && request.resource.data.at == request.time;
+      allow update: if signedIn() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // ---------- Verified sellers (doc id = uid). Admins grant the badge ----------
+    match /verified/{uid} {
+      allow read: if true;
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['by','at']) && request.resource.data.by == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Listing stats: views and buy clicks, counted one at a time (no sign-in needed) ----------
+    match /listingstats/{id} {
+      allow read: if true;
+      allow create: if exists(/databases/$(database)/documents/listings/$(id))
+        && request.resource.data.keys().hasOnly(['views','clicks'])
+        && request.resource.data.get('views', 0) in [0, 1] && request.resource.data.get('clicks', 0) in [0, 1];
+      allow update: if request.resource.data.keys().hasOnly(['views','clicks'])
+        && request.resource.data.get('views', 0) - resource.data.get('views', 0) in [0, 1]
+        && request.resource.data.get('clicks', 0) - resource.data.get('clicks', 0) in [0, 1];
+      allow delete: if isAdmin()
+        || (signedIn() && exists(/databases/$(database)/documents/listings/$(id)) && get(/databases/$(database)/documents/listings/$(id)).data.by == request.auth.uid);
     }
   }
 }

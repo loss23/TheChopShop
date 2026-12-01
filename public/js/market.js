@@ -1,13 +1,14 @@
 // Beat market: producers sell beats outright — one buyer, full rights, sale final — with a 30-second preview.
 // Buyers pay on the seller's own checkout page (Stripe, PayPal, Gumroad, BeatStars…). The Chop Shop never handles money.
-import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261130n';
-import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
-import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261130n';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261130n';
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130n';
-import { reportBtn } from './report.js?v=20261130n';
-import { deleteListing } from './content.js?v=20261130n';
-import { analyze } from './analyze.js?v=20261130n';
+import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201a';
+import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment } from './fb.js?v=20261201a';
+import { saveBtn } from './social.js?v=20261201a';
+import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261201a';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201a';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201a';
+import { reportBtn } from './report.js?v=20261201a';
+import { deleteListing } from './content.js?v=20261201a';
+import { analyze } from './analyze.js?v=20261201a';
 
 export const PAY_RE=/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com|(www\.)?paypal\.com|paypal\.me|([a-z0-9-]+\.)?gumroad\.com|(www\.)?beatstars\.com|(www\.)?airbit\.com|payhip\.com|ko-fi\.com|(www\.)?buymeacoffee\.com|[a-z0-9-]+\.lemonsqueezy\.com|([a-z0-9-]+\.)?bandcamp\.com)(\/[^\s]*)?$/i;
 const PSR=22050,PMAX=30,PART=200000;
@@ -18,7 +19,7 @@ const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCod
 const COV=[['#e2581b','#2a1a10'],['#2a1a10','#e9a92a'],['#7e3412','#fbf6ec'],['#e9a92a','#2a1a10'],['#5a7a26','#fbf6ec'],['#21140b','#e2581b']];
 const cover=id=>{const h=hash(id),[a,b]=COV[h%COV.length],p=(h>>5)%3;return p===0?`linear-gradient(${a} 0 55%,${b} 55% 61%,${a} 61% 67%,${b} 67% 73%,${a} 73%)`:p===1?`radial-gradient(circle at 30% 70%,${b} 0 26%,${a} 26.5%)`:`repeating-linear-gradient(-45deg,${a} 0 18px,${b} 18px 36px)`};
 
-let listings=[],filterMine=false,seller=new URLSearchParams(location.search).get('seller')||'',focusId=new URLSearchParams(location.search).get('l')||'';
+let stats={},listings=[],filterMine=false,seller=new URLSearchParams(location.search).get('seller')||'',focusId=new URLSearchParams(location.search).get('l')||'';
 const open=new Set(focusId?[focusId]:[]);
 
 // ---------- preview playback (one at a time, with a player bar) ----------
@@ -62,15 +63,19 @@ function card(l){
       <div class="row ltags"><span class="pill ok">Full rights · 1 buyer</span><span class="pill ${rl[1]}">${rl[0]}</span>${(l.tags||[]).slice(0,3).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div>
       ${isOpen?`<div class="licenses">${l.desc?`<p class="ldesc">${esc(l.desc)}</p>`:''}${l.includes?`<p class="ldesc"><b>Included:</b> ${esc(l.includes)}</p>`:''}
         <p class="note paynote"><b>Full, exclusive rights to one buyer. All sales are final.</b> Once it’s bought, the beat comes off the market. You pay on the seller’s own checkout page${u?` (${esc(hostOf(u))})`:''} and the seller delivers the files. The Chop Shop doesn’t process payments.</p></div>`:''}
-      <div class="lact"><span class="row">${!sold&&u?`<a class="btn hot sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow" data-buy>Buy · ${money(priceOf(l))} ↗</a>`:''}<button class="btn sm alt" data-open="${esc(l.id)}" aria-expanded="${isOpen}">${isOpen?'Hide details':'Details'}</button>${commentBtn('listing',l.id)}</span>
-        <span class="row">${mine&&!sold?`<button class="btn alt sm" data-sold="${esc(l.id)}">Mark sold</button>`:''}${reportBtn('listing',l.id,l.by,l.title)}${canDel?`<button class="btn sm ghost danger" data-del="${esc(l.id)}">Delete</button>`:''}</span></div>
+      <div class="lact"><span class="row">${!sold&&u?`<a class="btn hot sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow" data-buy="${esc(l.id)}">Buy · ${money(priceOf(l))} ↗</a>`:''}<button class="btn sm alt" data-open="${esc(l.id)}" aria-expanded="${isOpen}">${isOpen?'Hide details':'Details'}</button>${commentBtn('listing',l.id)}${saveBtn('listing',l.id,l.title,'Beat for sale')}${!mine&&!sold&&fbOk?`<a class="btn alt sm" href="inbox.html?to=${encodeURIComponent(l.by)}&listing=${encodeURIComponent(l.id)}&title=${encodeURIComponent(l.title)}">Message seller</a>`:''}</span>
+        <span class="row">${mine?`<span class="note lstats" title="Only you see this">${(stats[l.id]?.views||0)} views · ${(stats[l.id]?.clicks||0)} buy clicks</span>`:''}${mine&&!sold?`<button class="btn alt sm" data-sold="${esc(l.id)}">Mark sold</button>`:''}${reportBtn('listing',l.id,l.by,l.title)}${canDel?`<button class="btn sm ghost danger" data-del="${esc(l.id)}">Delete</button>`:''}</span></div>
       ${threadHTML('listing',l.id,l.by)}
     </div></article>`;
 }
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return 'the seller’s checkout'}};
+// seller stats: listingstats/<id> = {views, clicks}. A view = someone played the preview or opened the details (once per visit).
+const bump=(id,k)=>{const l=listings.find(x=>x.id===id);if(!fbOk||!l||l.by===state.uid)return;const key=`cs-${k}-${id}`;try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch{}
+  setDoc(doc(db,'listingstats',id),{[k]:increment(1)},{merge:true}).catch(()=>{})};
 $('#listings').addEventListener('click',async e=>{
-  const p=e.target.closest('[data-play]');if(p){const l=listings.find(x=>x.id===p.dataset.play);if(l)play(l,p);return}
-  const o=e.target.closest('[data-open]');if(o){const id=o.dataset.open;open.has(id)?open.delete(id):open.add(id);render();return}
+  const by=e.target.closest('[data-buy]');if(by){bump(by.dataset.buy,'clicks');return}
+  const p=e.target.closest('[data-play]');if(p){const l=listings.find(x=>x.id===p.dataset.play);if(l){play(l,p);bump(l.id,'views')}return}
+  const o=e.target.closest('[data-open]');if(o){const id=o.dataset.open;open.has(id)?open.delete(id):(open.add(id),bump(id,'views'));render();return}
   const s=e.target.closest('[data-sold]');if(s){const l=listings.find(x=>x.id===s.dataset.sold);if(!l||l.status==='sold')return;
     if(!await confirmDialog('Mark this beat as sold?',`“${l.title}” will come off the market for good — the buyer now owns full rights, so it can’t be relisted.`,'Mark sold'))return;
     s.disabled=true;try{await updateDoc(doc(db,'listings',l.id),{status:'sold'});toast('Marked as sold')}catch(x){toast('Couldn’t update ('+(x?.code||'error')+')')}s.disabled=false;return}
@@ -128,4 +133,6 @@ $('#sellForm').addEventListener('submit',async e=>{e.preventDefault();const m=$(
 // ---------- data ----------
 onUser(s=>{$('#mMine').hidden=!s.me;render()});onProfiles(render);onComments(render);
 if(!fbOk)$('#listings').innerHTML='<div class="empty">Firebase isn’t configured yet.</div>';
-else sub(query(collection(db,'listings'),orderBy('at','desc'),limit(500)),v=>{listings=v;render()},$('#listings'),'market');
+else{sub(query(collection(db,'listings'),orderBy('at','desc'),limit(500)),v=>{listings=v;render()},$('#listings'),'market');
+  sub(collection(db,'listingstats'),v=>{stats=Object.fromEntries(v.map(x=>[x.id,x]));if(listings.some(l=>l.by===state.uid))render()},null,'stats')}
+if(location.hash.startsWith('#L-'))focusId=decodeURIComponent(location.hash.slice(3));

@@ -1,15 +1,16 @@
 // Admin page: report queue, all user content, users (ban / reset profile / admin role).
-import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261130n';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
-import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261130n';
-import { deleteKit, deleteFlip, deleteBeat, deleteListing } from './content.js?v=20261130n';
-import { getChop, playBuf } from './audio.js?v=20261130n';
-import { REASONS } from './report.js?v=20261130n';
+import { notify } from './notify.js?v=20261201a';
+import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261201a';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201a';
+import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261201a';
+import { deleteKit, deleteFlip, deleteBeat, deleteListing } from './content.js?v=20261201a';
+import { getChop, playBuf } from './audio.js?v=20261201a';
+import { REASONS } from './report.js?v=20261201a';
 
 const REASON=Object.fromEntries(REASONS);
-const TYPE_LABEL={kit:'Kit',flip:'Flip',beat:'Beat',listing:'Listing',user:'Profile'};
+const TYPE_LABEL={kit:'Kit',flip:'Flip',beat:'Beat',listing:'Listing',user:'Profile',idrequest:'Sample ID request'};
 let tab=location.hash.slice(1)||'reports';
-let reports=[],packs=[],flips=[],beats=[],listings=[],banned=[],admins=[],started=false;
+let reports=[],packs=[],flips=[],beats=[],listings=[],idreqs=[],banned=[],admins=[],verifiedList=[],started=false;
 const date=v=>new Date(ms(v)).toLocaleDateString();
 const box=$('#admin');
 
@@ -22,17 +23,20 @@ function start(){
   w(query(collection(db,'flips'),orderBy('at','desc'),limit(500)),v=>flips=v);
   w(query(collection(db,'beats'),orderBy('at','desc'),limit(500)),v=>beats=v);
   w(query(collection(db,'listings'),orderBy('at','desc'),limit(500)),v=>listings=v);
+  w(query(collection(db,'idrequests'),orderBy('at','desc'),limit(300)),v=>idreqs=v);
+  w(collection(db,'verified'),v=>verifiedList=v);
   w(collection(db,'banned'),v=>banned=v);
   w(collection(db,'admins'),v=>admins=v);
 }
-const findItem=(type,id)=>type==='listing'?listings.find(x=>x.id===id):type==='kit'?packs.find(x=>x.id===id):type==='flip'?flips.find(x=>x.id===id):type==='beat'?beats.find(x=>x.id===id):type==='user'?(profiles.get(id)?{id,...profiles.get(id)}:null):null;
+const findItem=(type,id)=>type==='listing'?listings.find(x=>x.id===id):type==='kit'?packs.find(x=>x.id===id):type==='flip'?flips.find(x=>x.id===id):type==='beat'?beats.find(x=>x.id===id):type==='idrequest'?idreqs.find(x=>x.id===id):type==='user'?(profiles.get(id)?{id,...profiles.get(id)}:null):null;
 const isBanned=uid=>banned.some(b=>b.id===uid);
 const isAdminUid=uid=>admins.some(a=>a.id===uid);
 
 // ---------- actions ----------
 async function resolve(type,target,status,action){
   const rs=reports.filter(r=>r.type===type&&r.target===target);
-  for(const r of rs){try{await updateDoc(doc(db,'reports',r.id),{status,action:action||status,resolvedBy:state.uid,resolvedAt:serverTimestamp()})}catch(e){console.error(e)}}
+  for(const r of rs){try{await updateDoc(doc(db,'reports',r.id),{status,action:action||status,resolvedBy:state.uid,resolvedAt:serverTimestamp()});
+    notify(r.by,'report',status==='removed'?`Thanks for your report. We removed the ${(TYPE_LABEL[type]||'item').toLowerCase()} “${String(r.label||'').slice(0,50)}”.`:`We reviewed your report about “${String(r.label||'').slice(0,50)}” and left it up.`,'')}catch(e){console.error(e)}}
 }
 async function removeItem(type,item,{ask=true}={}){
   if(type==='kit')return deleteKit(item,{force:!ask});
@@ -40,6 +44,8 @@ async function removeItem(type,item,{ask=true}={}){
   if(type==='beat')return deleteBeat(item,{force:!ask});
   if(type==='listing')return deleteListing(item,{force:!ask});
   if(type==='user')return resetProfile(item.id,{ask});
+  if(type==='idrequest'){if(ask&&!await confirmDialog('Remove this Sample ID request?',`“${item.title}” and its clip will be removed.`))return false;
+    try{await deleteDoc(doc(db,'idrequests',item.id));for(let i=0;i<(+item.parts||0);i++){try{await deleteDoc(doc(db,'idaudio',`${item.id}-${i}`))}catch{}}toast('Removed');return true}catch(e){toast('Couldn’t remove ('+(e?.code||'error')+')');return false}}
 }
 async function resetProfile(uid,{ask=true}={}){
   const p=profiles.get(uid);
@@ -73,6 +79,7 @@ const itemSummary=(type,it)=>{
   if(type==='flip')return `<div class="note">${esc(it.type)} of <b>${esc(it.sample)}</b> · ${esc(it.status)}</div>${it.rights?`<p class="note">Rights notes: ${esc(it.rights)}</p>`:''}${/^https:\/\//.test(it.link||'')?`<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link)}</a>`:''}`;
   if(type==='listing')return `<div class="note">${esc(it.genre||'')}${it.bpm?' · '+esc(it.bpm)+' BPM':''} · ${esc(it.status||'')} · rights: <b>${esc(it.rights||'')}</b></div><div class="note">Full-rights sale · $${esc(it.price??it.licenses?.[0]?.price??'')} → ${esc(String(it.url??it.licenses?.[0]?.url??'').slice(0,90))}</div><a href="market.html?l=${encodeURIComponent(it.id)}">open in market</a>`;
   if(type==='beat')return `<div class="note">${esc(it.bpm)} BPM · <a href="beats.html?beat=${encodeURIComponent(it.id)}">open in beat maker</a></div>`;
+  if(type==='idrequest')return `<div class="note">${esc(it.desc||'')}</div>${/^https:\/\//.test(it.link||'')?`<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link)}</a>`:''} · <a href="sampleid.html#r-${encodeURIComponent(it.id)}">open</a>`;
   if(type==='user')return `<div class="row">${avatar(it.id,it.name,'lg')}<div><b>${esc(it.username?'@'+it.username:'')}</b>${it.name?`<div class="note">${esc(it.name)}</div>`:''}</div></div>`;
   return '';
 };
@@ -108,9 +115,10 @@ function renderUsers(){
   const rows=[...ids].map(uid=>({uid,h:handleOf(uid,fallback(uid)),n:packs.filter(x=>x.by===uid).length+flips.filter(x=>x.by===uid).length+beats.filter(x=>x.by===uid).length}))
     .filter(r=>!q||r.h.toLowerCase().includes(q)).sort((a,b)=>Number(isAdminUid(b.uid))-Number(isAdminUid(a.uid))||Number(isBanned(b.uid))-Number(isBanned(a.uid))||b.n-a.n);
   return `<div class="row filters"><input id="uQ" placeholder="Search @usernames" value="${esc(q)}"></div>
-  <div class="atable">${rows.map(r=>{const b=banned.find(x=>x.id===r.uid);return `<div class="arow urow"><span>${byline(r.uid,fallback(r.uid))}</span><span class="note">${r.n} posts</span><span>${isAdminUid(r.uid)?'<span class="pill ok">admin</span>':''}${b?`<span class="pill red" title="${esc(b.reason||'')}">banned</span>`:''}</span>
+  <div class="atable">${rows.map(r=>{const b=banned.find(x=>x.id===r.uid);return `<div class="arow urow"><span>${byline(r.uid,fallback(r.uid))}</span><span class="note">${r.n} posts</span><span>${isAdminUid(r.uid)?'<span class="pill ok">admin</span>':''}${verifiedList.some(v=>v.id===r.uid)?'<span class="pill ok">verified seller</span>':''}${b?`<span class="pill red" title="${esc(b.reason||'')}">banned</span>`:''}</span>
     <span class="row">${b?`<button class="btn sm alt" data-u="unban" data-uid="${esc(r.uid)}">Unban</button>`:r.uid!==state.uid?`<button class="btn sm alt danger" data-u="ban" data-uid="${esc(r.uid)}">Ban</button>`:''}
     ${profiles.has(r.uid)?`<button class="btn sm alt" data-u="reset" data-uid="${esc(r.uid)}">Reset profile</button>`:''}
+    ${verifiedList.some(v=>v.id===r.uid)?`<button class="btn sm alt" data-u="unverify" data-uid="${esc(r.uid)}">Remove verified</button>`:`<button class="btn sm alt" data-u="verify" data-uid="${esc(r.uid)}">Verify seller</button>`}
     ${isAdminUid(r.uid)?`<button class="btn sm alt" data-u="unadmin" data-uid="${esc(r.uid)}">Remove admin</button>`:`<button class="btn sm alt" data-u="admin" data-uid="${esc(r.uid)}">Make admin</button>`}</span></div>`}).join('')||'<div class="empty">No users yet.</div>'}</div>`;
 }
 function render(){
@@ -143,7 +151,9 @@ box.addEventListener('click',async e=>{
   if(d){const type=d.dataset.del,it=findItem(type,d.dataset.id);if(it&&await removeItem(type,it))await resolve(type,it.id,'removed');return}
   const u=e.target.closest('[data-u]');
   if(u){const uid=u.dataset.uid,act=u.dataset.u;
-    if(act==='ban')await ban(uid);else if(act==='unban')await unban(uid);else if(act==='reset')await resetProfile(uid);else if(act==='admin')await makeAdmin(uid);else if(act==='unadmin')await removeAdmin(uid)}
+    if(act==='ban')await ban(uid);else if(act==='unban')await unban(uid);else if(act==='reset')await resetProfile(uid);else if(act==='admin')await makeAdmin(uid);else if(act==='unadmin')await removeAdmin(uid);
+    else if(act==='verify'){if(await confirmDialog('Verify this seller?',`${handleOf(uid,'This user')} gets a ✓ next to their name everywhere. Only verify sellers you’ve checked deliver what they sell.`,'Verify')){try{await setDoc(doc(db,'verified',uid),{by:state.uid,at:serverTimestamp()});toast('Seller verified')}catch(x){toast('Couldn’t verify ('+(x?.code||'error')+')')}}}
+    else if(act==='unverify'){try{await deleteDoc(doc(db,'verified',uid));toast('Verified badge removed')}catch(x){toast('Couldn’t update ('+(x?.code||'error')+')')}}}
 });
 box.addEventListener('input',e=>{if(e.target.id==='cQ'||e.target.id==='uQ')render()});
 box.addEventListener('change',e=>{if(e.target.id==='cT')render()});

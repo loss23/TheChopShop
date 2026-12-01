@@ -1,0 +1,21 @@
+{
+  "name": "The Chop Shop",
+  "short_name": "Chop Shop",
+  "description": "Clear samples, chop kits, make beats and share flips.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4ecdc",
+  "theme_color": "#3b2416",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Sample library", "url": "./library.html" },
+    { "name": "Beat maker", "url": "./beats.html" },
+    { "name": "Weekly challenge", "url": "./challenge.html" },
+    { "name": "Clearance tracker", "url": "./tracker.html" }
+  ]
+}

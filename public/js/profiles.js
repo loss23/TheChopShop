@@ -1,12 +1,17 @@
-// User profiles: unique @username, display name, profile picture. Also renders the nav user chip.
-import { $, esc, toast, modal, PADC } from './core.js?v=20261130n';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from './fb.js?v=20261130n';
+// User profiles: unique @username, display name, profile picture, and the verified-seller badge.
+// The nav user area (bell, menu) lives in navuser.js.
+import { $, esc, toast, modal, PADC } from './core.js?v=20261201a';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from './fb.js?v=20261201a';
 
 export const profiles=new Map();
 let loaded=false;const subs=new Set();
 export const onProfiles=cb=>{subs.add(cb);if(loaded)cb()};
 const notify=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
 export const myProfile=()=>state.uid?profiles.get(state.uid)||null:null;
+// Verified sellers (admins grant this from the Admin page): verified/<uid>
+export const verified=new Set();
+export const isVerified=uid=>verified.has(uid);
+const badge=uid=>verified.has(uid)?' <span class="vbadge" title="Verified seller" aria-label="Verified seller">✓</span>':'';
 
 const hash=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
 const okAvatar=a=>typeof a==='string'&&(/^data:image\/(jpeg|png|webp);base64,/.test(a)||/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(a))?a:'';
@@ -20,22 +25,7 @@ export function avatar(uid,fallback='',cls=''){
 export const handleOf=(uid,fallback)=>{const p=profiles.get(uid);return p&&p.username?'@'+p.username:(fallback||'Someone')};
 export function byline(uid,fallback){
   const you=uid&&uid===state.uid;
-  return `<a class="byline" href="profile.html?u=${encodeURIComponent(uid||'')}" title="See profile">${avatar(uid,fallback)}<span>${esc(handleOf(uid,fallback))}${you?' <em>(you)</em>':''}</span></a>`;
-}
-
-// ---- nav chip ----
-function adminLink(){
-  const nl=document.querySelector('.navlinks');if(!nl)return;let a=nl.querySelector('a.admin');
-  if(state.admin&&!a){a=document.createElement('a');a.className='l admin';a.href='admin.html';a.textContent='Admin';if(/admin\.html$/.test(location.pathname))a.setAttribute('aria-current','page');nl.appendChild(a)}
-  if(!state.admin&&a)a.remove();
-}
-function renderNav(){
-  const box=$('#navUser');if(!box)return;
-  adminLink();
-  if(!fbOk){box.hidden=true;return}
-  if(!state.me){box.innerHTML='<button class="btn sm navbtn" type="button" id="authBtn">Sign in</button>';box.querySelector('#authBtn').onclick=signIn;return}
-  const p=myProfile();
-  box.innerHTML=`<a class="navme" href="profile.html" title="Your profile">${avatar(state.uid,state.me.displayName)}<span>${esc(p&&p.username?'@'+p.username:'Set up profile')}</span></a>`;
+  return `<a class="byline" href="profile.html?u=${encodeURIComponent(uid||'')}" title="See profile">${avatar(uid,fallback)}<span>${esc(handleOf(uid,fallback))}${badge(uid)}${you?' <em>(you)</em>':''}</span></a>`;
 }
 
 // ---- picture processing: center-crop to 160px JPEG ----
@@ -85,9 +75,9 @@ export async function editProfile({first=false}={}){
 let asked=false;
 function maybeOnboard(){if(!loaded||!state.me||asked)return;if(!profiles.has(state.uid)){asked=true;editProfile({first:true})}}
 if(fbOk){
-  onSnapshot(collection(db,'users'),s=>{profiles.clear();s.docs.forEach(d=>profiles.set(d.id,d.data()));loaded=true;notify();renderNav();maybeOnboard()},e=>{console.error(e);loaded=true;notify();renderNav()});
+  onSnapshot(collection(db,'users'),s=>{profiles.clear();s.docs.forEach(d=>profiles.set(d.id,d.data()));loaded=true;notify();maybeOnboard()},e=>{console.error(e);loaded=true;notify()});
 }else{loaded=true}
-onUser(()=>{renderNav();maybeOnboard()});
-renderNav();
+onUser(()=>{maybeOnboard()});
+if(fbOk)onSnapshot(collection(db,'verified'),s=>{verified.clear();s.docs.forEach(d=>verified.add(d.id));notify()},()=>{});
 // Make sure the poster has a username before they post. Resolves true when ready.
 export async function ensureProfile(){if(!state.me){signIn();return false}if(state.banned){toast('Your account has been suspended from posting.');return false}if(myProfile())return true;return !!(await editProfile({first:true}))&&!!myProfile()}

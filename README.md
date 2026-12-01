@@ -3,7 +3,7 @@
 A site for producers who sample: a guide to clearing samples, a rights-holder finder, a shared library of sample chops, a flips board and a beat maker.
 
 Runs on Firebase's free **Spark** plan:
-- **Firebase Hosting** serves the site, which deploys automatically from GitHub.
+- **GitHub Pages** serves the site, deploying the `public/` folder on every push to `main` (`.github/workflows/github-pages.yml`).
 - **Cloud Firestore** stores the kits, the chop audio, flips and props.
 - **Firebase Authentication** handles Google sign-in.
 
@@ -84,28 +84,11 @@ firebase deploy --only firestore   # security rules (redeploy whenever firestore
 firebase deploy --only hosting     # site → https://thechopshop-29269.web.app
 ```
 
-## Auto-deploy from GitHub
+## Deploying
 
-1. Create an empty GitHub repo and push this folder:
-   ```bash
-   git init && git add . && git commit -m "The Chop Shop"
-   git branch -M main
-   git remote add origin https://github.com/<you>/chop-shop.git
-   git push -u origin main
-   ```
-2. Connect the repo to Firebase:
-   ```bash
-   firebase init hosting:github
-   ```
-   - Enter `<you>/chop-shop` when it asks for the repo.
-   - This creates the GitHub secret `FIREBASE_SERVICE_ACCOUNT_THECHOPSHOP_29269`, which the workflows here already use.
-   - If it asks to overwrite the workflow files, either answer works.
-   - If it asks for a build script, leave it empty: there's no build step.
-3. From then on:
-   - every push to `main` deploys the live site;
-   - every pull request gets a temporary preview URL.
+Every push to `main` deploys `public/` to GitHub Pages automatically. The Firebase Hosting workflows were removed because they failed without a service-account secret; to host on Firebase as well, run `firebase init hosting:github` and it will add them back.
 
-> The workflows only deploy Hosting. Whenever `firestore.rules` changes, republish it: run `firebase deploy --only firestore`, or paste the file into Firestore → Rules → Publish.
+> Whenever `firestore.rules` changes, republish it: run `firebase deploy --only firestore:rules`, or paste the file into Firebase console → Firestore → Rules → Publish.
 
 ## Profiles
 
@@ -274,3 +257,19 @@ Older listings that stored a `licenses` array still display, using the first tie
 
 **Taking payments on-site instead:** this needs a server, such as Firebase Cloud Functions on the Blaze plan with Stripe Connect. The current design keeps the site on free hosting.
 
+
+
+## Community and tools (December 2026)
+
+All of these use Firestore only (no paid services). Republish `firestore.rules` to turn them on.
+
+- **Weekly flip challenge** (`challenge.html`): every Monday (UTC) the same public-domain 78 is picked for everyone from the Internet Archive's Great 78 Project; the first signed-in visitor stores the pick in `challenges/<YYYY-MM-DD>`. Entries are flips with a `challenge` field; flip props are the votes. Past weeks show their winner. Admins can delete a week's doc to re-pick.
+- **Clearance tracker** (`tracker.html`, private): requests with master owner, publishers, status, follow-up date, the request email and notes, in `clearances`. Due follow-ups appear in the notification bell. "Save to clearance tracker" on Find owners pre-fills a request. **Split sheets**: per-request or blank, shares must total 100%, printed or saved as PDF from the browser.
+- **Search**: the magnifier in the top bar, Ctrl+K or `/`. Searches pages, producers, kits, flips, beats, beats for sale and Sample ID requests.
+- **Saved crates** (`saved.html`): ☆ Save on kits, flips, beats and listings, sorted into named crates (`saves`). Records saved while crate digging show there too.
+- **Notifications**: the bell shows comments, props, follows, Sample ID answers, messages and report outcomes (`notifs`, readable only by the recipient), plus due clearance follow-ups.
+- **Follows and feed** (`feed.html`): + Follow on profiles (`follows`); the feed lists new kits, flips and beats for sale from people you follow. Profiles show follower and following counts.
+- **Sample ID** (`sampleid.html`): post a link + timestamp or a 20-second clip (`idrequests`, `idaudio`); others answer (`idanswers`); the asker marks the right one, and the answerer's profile counts "IDs solved".
+- **Beat maker exports**: **Stems** (each row as a WAV in a .zip) and **MIDI** (drums on channel 10 with General MIDI notes; chops on channel 1 from C1, matching the Chop Shop Crate plugin's pads).
+- **Getting started** checklist on the home page (stored in the browser), and the site is an **installable app** with offline fallback (`manifest.webmanifest`, `sw.js`, network-first so updates are never stuck in cache).
+- **Market**: **Message seller** opens a private conversation (`msgs`, `inbox.html`); admins can mark **verified sellers** (`verified`, ✓ badge next to their name everywhere); sellers see **views and buy clicks** on their own listings (`listingstats`).

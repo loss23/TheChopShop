@@ -1,7 +1,7 @@
-import { $, esc, copy, toast } from './core.js?v=20261130n';
-import { DIR, matchDir } from './rights.js?v=20261130n';
-import { byline, onProfiles } from './profiles.js?v=20261130n';
-import { db, sub, collection, query, orderBy, limit } from './fb.js?v=20261130n';
+import { $, esc, copy, toast } from './core.js?v=20261201a';
+import { DIR, matchDir } from './rights.js?v=20261201a';
+import { byline, onProfiles } from './profiles.js?v=20261201a';
+import { db, sub, collection, query, orderBy, limit } from './fb.js?v=20261201a';
 
 const ST={'Cleared':'ok','Pre-cleared source':'ok','Clearance in progress':'warn','Not cleared — practice only':'red'};
 let flips=[];
@@ -52,6 +52,12 @@ Thank you,
 ${v('#mYou')||'[name]'}`};
 $('#mailForm').addEventListener('input',buildMail);buildMail();
 $('#copyMail').addEventListener('click',()=>copy($('#mailOut').textContent));
+// hand the request to the clearance tracker (it opens a pre-filled "New request")
+$('#trackMail').addEventListener('click',()=>{
+ const v=id=>$(id).value.trim();const song=v('#fSong'),artist=v('#fArtist');
+ const pre={title:(v('#mSrc')||[song,artist].filter(Boolean).join(' — ')).slice(0,120),track:v('#mTrack').slice(0,80),email:$('#mailOut').textContent.slice(0,4000),master:v('#fOwner').slice(0,120)};
+ try{sessionStorage.setItem('cs-new-clearance',JSON.stringify(pre))}catch{}
+ location.href='tracker.html?new=1'});
 
 
 // Prefill from ?song=&artist= (e.g. links from the Flips board).

@@ -1,11 +1,13 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130n';
-import { reportBtn } from './report.js?v=20261130n';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201a';
+import { saveBtn } from './social.js?v=20261201a';
+import { markStep } from './progress.js?v=20261201a';
+import { reportBtn } from './report.js?v=20261201a';
 // Beat maker: 16-step sequencer with synth drums + chop rows from a library kit.
-import { $, esc, toast, PADC, ms, download } from './core.js?v=20261130n';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261130n';
-import { deleteBeat } from './content.js?v=20261130n';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
-import { ac, getChop, floatToPCM, wav, SR } from './audio.js?v=20261130n';
+import { $, esc, toast, PADC, ms, download } from './core.js?v=20261201a';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201a';
+import { deleteBeat } from './content.js?v=20261201a';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201a';
+import { ac, getChop, floatToPCM, wav, zip, SR } from './audio.js?v=20261201a';
 
 const STEPS=16;
 const DRUMS=[
@@ -57,7 +59,7 @@ const anySolo=()=>false;
 function scheduler(){const c=ac();while(nextT<c.currentTime+.12){for(const r of rows)if(r.steps[step]&&!r.mute)trigger(c,masterOut(),r,nextT,true);uiQueue.push([step,nextT]);nextT+=stepDur(step);step=(step+1)%STEPS}}
 function draw(){const c=ac();let cur=null;while(uiQueue.length&&uiQueue[0][1]<=c.currentTime)cur=uiQueue.shift()[0];if(cur!==null)setPlayhead(cur);if(playing)raf=requestAnimationFrame(draw)}
 function setPlayhead(i){document.querySelectorAll('.seq .cell.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll(`.seq .cell[data-s="${i}"]`).forEach(e=>e.classList.add('now'))}
-function play(){const c=ac();c.resume&&c.resume();playing=true;step=0;nextT=c.currentTime+.06;uiQueue.length=0;timer=setInterval(scheduler,25);scheduler();raf=requestAnimationFrame(draw);$('#playBtn').textContent='Stop';$('#playBtn').setAttribute('aria-pressed','true')}
+function play(){const c=ac();c.resume&&c.resume();playing=true;markStep('beat');step=0;nextT=c.currentTime+.06;uiQueue.length=0;timer=setInterval(scheduler,25);scheduler();raf=requestAnimationFrame(draw);$('#playBtn').textContent='Stop';$('#playBtn').setAttribute('aria-pressed','true')}
 function stop(){playing=false;clearInterval(timer);cancelAnimationFrame(raf);setPlayhead(-1);$('#playBtn').textContent='Play';$('#playBtn').setAttribute('aria-pressed','false')}
 $('#playBtn').addEventListener('click',()=>playing?stop():play());
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();playing?stop():play()}});
@@ -118,6 +120,38 @@ $('#exportBtn').addEventListener('click',async()=>{
   catch(e){console.error(e);toast('Couldn’t render the beat')}
   btn.disabled=false;btn.textContent='Export WAV'});
 
+// stems: every row that has notes, rendered on its own, in one .zip
+const beatFile=()=>($('#beatName').value.trim().replace(/[^\w\- ]+/g,'')||'chop-shop-beat');
+async function renderRow(row,bars){let len=0;for(let i=0;i<STEPS*bars;i++)len+=stepDur(i%STEPS);const oc=new OfflineAudioContext(1,Math.ceil((len+1.5)*SR),SR);const g=oc.createGain();g.gain.value=master;g.connect(oc.destination);
+  let t=0;for(let i=0;i<STEPS*bars;i++){const s=i%STEPS;if(row.steps[s])trigger(oc,g,row,t,false);t+=stepDur(s)}return (await oc.startRendering()).getChannelData(0)}
+$('#stemsBtn').addEventListener('click',async()=>{
+  const bars=+$('#bars').value,btn=$('#stemsBtn'),used=rows.filter(r=>!r.mute&&r.steps.some(Boolean)&&(r.kind==='drum'||r.buf));
+  if(!used.length){toast('Add some notes first');return}
+  btn.disabled=true;btn.textContent='Rendering…';
+  try{const files=[];for(const [i,r] of used.entries()){btn.textContent=`Rendering ${i+1}/${used.length}…`;files.push({name:`${String(i+1).padStart(2,'0')} ${r.name.replace(/[^\w\- ]+/g,'').trim()||'row'}.wav`,data:new Uint8Array(wav(floatToPCM(await renderRow(r,bars)),SR))})}
+    download(new Blob([zip(files)],{type:'application/zip'}),`${beatFile()}-${bpm}bpm-stems.zip`);toast(`Exported ${files.length} stems`)}
+  catch(e){console.error(e);toast('Couldn’t render the stems')}
+  btn.disabled=false;btn.textContent='Stems'});
+
+// MIDI: drums on channel 10 (General MIDI notes), chops on channel 1 from C1 up (pads 1-16 in the Chop Shop Crate plugin)
+const GM={kick:36,snare:38,clap:39,hat:42,ohat:46};
+function midiFile(bars){
+  const PPQ=96,vlq=n=>{const b=[n&0x7f];while(n>>=7)b.unshift((n&0x7f)|0x80);return b},str=s=>[...s].map(c=>c.charCodeAt(0));
+  const tick=i=>{const s=PPQ/4,sw=Math.round(s*swing);return i*s+(i%2?sw:0)};   // swing pushes the off-16ths late
+  const track=(evs,name)=>{evs.sort((a,b)=>a.t-b.t||a.off-b.off);let last=0;const d=[0,0xff,0x03,...vlq(name.length),...str(name)];
+    for(const e of evs){d.push(...vlq(e.t-last),...e.b);last=e.t}d.push(0,0xff,0x2f,0);return [...str('MTrk'),...u32(d.length),...d]};
+  const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+  const us=Math.round(6e7/bpm),tempo=[0,0xff,0x51,3,(us>>16)&255,(us>>8)&255,us&255];
+  const drums=[],chops=[];let ci=0;
+  for(const r of rows){if(r.mute)continue;const note=r.kind==='drum'?GM[r.id]:36+(ci++),ch=r.kind==='drum'?9:0,vel=Math.max(1,Math.min(127,Math.round(r.vol*127)));
+    for(let bar=0;bar<bars;bar++)for(let s=0;s<STEPS;s++)if(r.steps[s]){const t=bar*PPQ*4+tick(s),ev=r.kind==='drum'?drums:chops;ev.push({t,off:0,b:[0x90|ch,note,vel]},{t:t+PPQ/4-4,off:1,b:[0x80|ch,note,0]})}}
+  const head=[...str('MThd'),0,0,0,6,0,1,0,3,(PPQ>>8)&255,PPQ&255];
+  const t0=[...str('MTrk'),...u32(tempo.length+4),...tempo,0,0xff,0x2f,0];
+  return new Uint8Array([...head,...t0,...track(drums,'Drums'),...track(chops,'Chops')]);
+}
+$('#midiBtn').addEventListener('click',()=>{if(!rows.some(r=>r.steps.some(Boolean))){toast('Add some notes first');return}
+  download(new Blob([midiFile(+$('#bars').value)],{type:'audio/midi'}),`${beatFile()}-${bpm}bpm.mid`);toast('MIDI exported. Chops start at C1, like the pads in the Chop Shop Crate plugin.')});
+
 // ---------- save / load beats ----------
 const snapshot=()=>{const pattern={},vols={};for(const r of rows){if(r.steps.some(Boolean))pattern[r.id]=toStr(r.steps);vols[r.id]=Math.round(r.vol*100)/100}return{bpm,swing:Math.round(swing*100)/100,kit:kitId,pattern,vols}};
 $('#saveForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#saveMsg');if(!state.me){needSignIn(m);return}
@@ -132,7 +166,7 @@ async function loadBeat(b){stop();bpm=+b.bpm||90;swing=+b.swing||0;const pat=b.p
   $('#beatName').value=String(b.name||'').slice(0,60);syncControls();renderGrid();scrollTo({top:0,behavior:'smooth'});toast('Beat loaded')}
 function renderBeats(){if(!fbOk)return;const q=$('#beatQ').value.toLowerCase().trim();
   const list=beats.filter(b=>!q||String(b.name).toLowerCase().includes(q));
-  $('#beatList').innerHTML=list.length?list.map(b=>{const kit=packs.find(p=>p.id===b.kit);return `<article class="beat"><div><h3>${esc(b.name)}</h3><div class="note">${esc(b.bpm)} BPM · ${kit?esc(kit.name):'synth drums'} · ${byline(b.by,b.byName)} · ${new Date(ms(b.at)).toLocaleDateString()}</div></div><div class="row"><button class="btn sm" data-load="${esc(b.id)}">Load</button>${commentBtn('beat',b.id)}${reportBtn('beat',b.id,b.by,b.name)}${canDelete(b.by)?`<button class="btn alt sm danger" data-bdel="${esc(b.id)}">Delete</button>`:''}</div>${threadHTML('beat',b.id,b.by)}</article>`}).join(''):`<div class="empty">${beats.length?'No beats match.':'No saved beats yet — make one and save it.'}</div>`}
+  $('#beatList').innerHTML=list.length?list.map(b=>{const kit=packs.find(p=>p.id===b.kit);return `<article class="beat"><div><h3>${esc(b.name)}</h3><div class="note">${esc(b.bpm)} BPM · ${kit?esc(kit.name):'synth drums'} · ${byline(b.by,b.byName)} · ${new Date(ms(b.at)).toLocaleDateString()}</div></div><div class="row"><button class="btn sm" data-load="${esc(b.id)}">Load</button>${saveBtn('beat',b.id,b.name,`${b.bpm} BPM pattern`)}${commentBtn('beat',b.id)}${reportBtn('beat',b.id,b.by,b.name)}${canDelete(b.by)?`<button class="btn alt sm danger" data-bdel="${esc(b.id)}">Delete</button>`:''}</div>${threadHTML('beat',b.id,b.by)}</article>`}).join(''):`<div class="empty">${beats.length?'No beats match.':'No saved beats yet — make one and save it.'}</div>`}
 $('#beatQ').addEventListener('input',renderBeats);
 $('#beatList').addEventListener('click',async e=>{const l=e.target.closest('[data-load]'),d=e.target.closest('[data-bdel]');
   if(l){const b=beats.find(x=>x.id===l.dataset.load);if(b)loadBeat(b)}

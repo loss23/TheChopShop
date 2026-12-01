@@ -1,12 +1,14 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130n';
-import { takeHandoff } from './handoff.js?v=20261130n';
-import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261130n';
-import { reportBtn } from './report.js?v=20261130n';
-import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261130n';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261130n';
-import { deleteKit } from './content.js?v=20261130n';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
-import { ac, playBuf, toB64, wav, zip, getChop, floatToPCM, SR, MAXS } from './audio.js?v=20261130n';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201a';
+import { saveBtn } from './social.js?v=20261201a';
+import { markStep } from './progress.js?v=20261201a';
+import { takeHandoff } from './handoff.js?v=20261201a';
+import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261201a';
+import { reportBtn } from './report.js?v=20261201a';
+import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261201a';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201a';
+import { deleteKit } from './content.js?v=20261201a';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201a';
+import { ac, playBuf, toB64, wav, zip, getChop, floatToPCM, SR, MAXS } from './audio.js?v=20261201a';
 
 let packs=[];
 /* ---------- chopper ---------- */
@@ -37,6 +39,7 @@ async function load(f){
   for(let ch=0;ch<C;ch++){const d=srcBuf.getChannelData(ch);for(let i=0;i<L;i++)mono[i]+=d[i]/C}
   drop.hidden=true;$('#fileInfo').textContent=`${f.name.slice(0,48)} · ${srcBuf.duration.toFixed(2)} s · ${srcBuf.numberOfChannels===1?'mono':'stereo'}`;
   if(!$('#kName').value)$('#kName').value=f.name.replace(/\.[^.]+$/,'').slice(0,60);
+  markStep('chop');
   view=[0,dur()];undoStack=[];analyze();
   const bpm=detectBPM();if(bpm){$('#gBpm').value=bpm;if(!$('#kBpm').value)$('#kBpm').value=String(Math.round(bpm))}
   ovBase=null;autoChop();
@@ -295,8 +298,9 @@ function renderPacks(){if(!fbOk)return;const uid=state.uid;const q=$('#libQ').va
  <div class="pads">${ch.map((c,i)=>`<button class="pad" data-c="${esc(c.id)}" style="background:${PADC[i%8]}" aria-label="Play chop ${i+1}">${i+1}<small>${esc(c.d)}s</small></button>`).join('')}</div>
  ${(p.tags||[]).length?`<div class="meta tags">${(p.tags||[]).map(t=>'#'+esc(t)).join(' ')}</div>`:''}
  <div class="packby"><span class="meta">${byline(p.by,p.byName)}</span><span class="meta">${new Date(ms(p.at)).toLocaleDateString()}</span></div>
- <div class="packact"><span class="row">${voteBtn(p)}${commentBtn('kit',p.id)}</span><span class="row"><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(p.id)}">Make a beat</a><button class="btn sm" data-dl="${esc(p.id)}" title="Download all chops as a .zip of WAVs">↓ .zip</button></span></div>
+ <div class="packact"><span class="row">${voteBtn(p)}${commentBtn('kit',p.id)}${saveBtn('kit',p.id,p.name,`Kit · ${(p.chops||[]).length} chops`)}</span><span class="row"><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(p.id)}">Make a beat</a><button class="btn sm" data-dl="${esc(p.id)}" title="Download all chops as a .zip of WAVs">↓ .zip</button></span></div>
  <div class="packmore">${reportBtn('kit',p.id,p.by,p.name)}${canDelete(p.by)?`<button class="btn sm ghost danger" data-del="${esc(p.id)}">Delete</button>`:''}</div>${threadHTML('kit',p.id,p.by)}</article>`}).join(''):`<div class="empty">${packs.length?'No kits match that search.':'No kits yet. Chop something above and save the first one.'}</div>`}
+{const q0=new URLSearchParams(location.search).get('q');if(q0)$('#libQ').value=q0.slice(0,60)}
 $('#libQ').addEventListener('input',renderPacks);$('#libR').addEventListener('change',renderPacks);$('#libS').addEventListener('change',renderPacks);
 $('#packs').addEventListener('click',async e=>{const pad=e.target.closest('[data-c]'),dl=e.target.closest('[data-dl]'),del=e.target.closest('[data-del]');
  if(pad){flash(pad);try{const c=await getChop(pad.dataset.c);playBuf(c.buf)}catch{toast('That chop couldn’t load')}}

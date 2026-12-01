@@ -1,21 +1,26 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130n';
-import { reportBtn } from './report.js?v=20261130n';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201a';
+import { followBtn, onSocial } from './social.js?v=20261201a';
+import { reportBtn } from './report.js?v=20261201a';
 // Profile page: profile.html (you) or profile.html?u=<uid> (anyone). Lists their kits, flips and beats.
-import { $, esc, ms } from './core.js?v=20261130n';
-import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js?v=20261130n';
-import { profiles, onProfiles, avatar, editProfile } from './profiles.js?v=20261130n';
-import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261130n';
+import { $, esc, ms } from './core.js?v=20261201a';
+import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js?v=20261201a';
+import { profiles, onProfiles, avatar, editProfile, isVerified } from './profiles.js?v=20261201a';
+import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261201a';
 
 const param=new URLSearchParams(location.search).get('u');
-let uid=null,kits=[],flips=[],beats=[],unsubs=[];
+let uid=null,kits=[],flips=[],beats=[],followers=0,followingN=0,solved=0,unsubs=[];
 const date=v=>new Date(ms(v)).toLocaleDateString();
 
 function watch(){
   const t=param||state.uid;if(t===uid)return;
-  unsubs.forEach(f=>f());unsubs=[];uid=t;kits=[];flips=[];beats=[];
+  unsubs.forEach(f=>f());unsubs=[];uid=t;kits=[];flips=[];beats=[];followers=followingN=solved=0;
   if(uid&&fbOk){
     const w=(col,set)=>unsubs.push(onSnapshot(query(collection(db,col),where('by','==',uid)),s=>{set(s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ms(b.at)-ms(a.at)));render()},e=>console.error(e)));
     w('packs',v=>kits=v);w('flips',v=>flips=v);w('beats',v=>beats=v);
+    const n=(q,set)=>unsubs.push(onSnapshot(q,s=>{set(s.size);render()},e=>console.error(e)));
+    n(query(collection(db,'follows'),where('target','==',uid)),v=>followers=v);
+    n(query(collection(db,'follows'),where('by','==',uid)),v=>followingN=v);
+    n(query(collection(db,'idrequests'),where('solvedBy','==',uid)),v=>solved=v);
   }
   render();
 }
@@ -31,9 +36,9 @@ function render(){
   document.title=(p.username?'@'+p.username:'Profile')+' · The Chop Shop';
   box.innerHTML=`<div class="phead">
       ${avatar(uid,p.name||fallback,'xl')}
-      <div class="pinfo"><h2>${p.username?'@'+esc(p.username):esc(fallback||'Unnamed producer')}</h2>${p.name?`<p class="pname">${esc(p.name)}</p>`:''}
-        <div class="row stats"><span><b>${kits.length}</b> kits</span><span><b>${flips.length}</b> flips</span><span><b>${beats.length}</b> beats</span></div></div>
-      ${mine?`<div class="row pact"><button class="btn" id="pEdit" type="button">Edit profile</button><a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">My beats for sale</a><button class="btn alt" id="pOut" type="button">Sign out</button></div>`:`<div class="row pact"><a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">Beats for sale</a>${reportBtn('user',uid,uid,p.username?'@'+p.username:(fallback||''))}</div>`}
+      <div class="pinfo"><h2>${p.username?'@'+esc(p.username):esc(fallback||'Unnamed producer')}${isVerified(uid)?' <span class="vbadge" title="Verified seller" aria-label="Verified seller">✓</span>':''}</h2>${p.name?`<p class="pname">${esc(p.name)}</p>`:''}
+        <div class="row stats"><span><b>${kits.length}</b> kits</span><span><b>${flips.length}</b> flips</span><span><b>${beats.length}</b> beats</span><span><b>${followers}</b> followers</span><span><b>${followingN}</b> following</span>${solved?`<span title="Sample IDs they named correctly"><b>${solved}</b> IDs solved</span>`:''}</div></div>
+      ${mine?`<div class="row pact"><button class="btn" id="pEdit" type="button">Edit profile</button><a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">My beats for sale</a><button class="btn alt" id="pOut" type="button">Sign out</button></div>`:`<div class="row pact">${followBtn(uid,p.username?'@'+p.username:(fallback||''))}<a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">Beats for sale</a>${reportBtn('user',uid,uid,p.username?'@'+p.username:(fallback||''))}</div>`}
     </div>
     ${mine&&!p.username?'<div class="status warn-box">You haven’t picked a username yet. Your posts show your Google name until you do.</div>':''}
     ${section('Kits',kits,mine?'No kits yet. <a href="library.html">Chop something</a>.':'No kits yet.',k=>`<article class="pitem"><div><h3>${esc(k.name)}</h3><div class="note">${(k.chops||[]).length} chops${k.bpm?' · '+esc(k.bpm)+' BPM':''} · ${date(k.at)}</div></div><div class="row"><a class="btn sm alt" href="beats.html?kit=${encodeURIComponent(k.id)}">Make a beat</a>${commentBtn('kit',k.id)}${reportBtn('kit',k.id,uid,k.name)}${del?`<button class="btn sm alt danger" data-dk="${esc(k.id)}">Delete</button>`:''}</div>${threadHTML('kit',k.id,uid)}</article>`)}
@@ -48,5 +53,5 @@ $('#profile').addEventListener('click',async e=>{
   if(f){const x=flips.find(i=>i.id===f.dataset.df);if(x)await deleteFlip(x)}
   if(b){const x=beats.find(i=>i.id===b.dataset.db);if(x)await deleteBeat(x)}
 });
-onUser(()=>{watch();render()});onProfiles(render);onComments(render);
+onUser(()=>{watch();render()});onSocial(render);onProfiles(render);onComments(render);
 if(!fbOk)render();

@@ -1,6 +1,6 @@
 // "Report" buttons for kits, flips, beats and profiles. Any page that renders reportBtn() gets the handler.
-import { esc, toast, modal } from './core.js?v=20261130n';
-import { db, fbOk, state, signIn, doc, setDoc, serverTimestamp } from './fb.js?v=20261130n';
+import { esc, toast, modal } from './core.js?v=20261201a';
+import { db, fbOk, state, signIn, doc, setDoc, serverTimestamp } from './fb.js?v=20261201a';
 
 export const REASONS=[
   ['uncleared','Uncleared or ripped copyrighted audio'],
@@ -9,7 +9,7 @@ export const REASONS=[
   ['offensive','Offensive or hateful content'],
   ['spam','Spam or misleading'],
   ['other','Something else']];
-const TYPES={kit:'kit',flip:'flip',beat:'beat',listing:'listing',user:'profile'};
+const TYPES={kit:'kit',flip:'flip',beat:'beat',listing:'listing',user:'profile',idrequest:'Sample ID request'};
 
 // type: kit | flip | beat | user ; id: the item's doc id (uid for users); owner: uploader uid; label: shown to admins
 export function reportBtn(type,id,owner,label){

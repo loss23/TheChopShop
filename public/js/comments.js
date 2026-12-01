@@ -1,9 +1,11 @@
 // Comment threads on kits and beats.
+import { notify as sendNotif } from './notify.js?v=20261201a';
+import { myName } from './social.js?v=20261201a';
 // Hosts render commentBtn(type,id,owner) next to an item and threadHTML(type,id,owner) inside it,
 // and re-render on onComments(). Open threads and unsent drafts survive re-renders.
-import { esc, toast, ms, confirmDialog } from './core.js?v=20261130n';
-import { db, fbOk, state, onUser, signIn, collection, doc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130n';
-import { byline, ensureProfile } from './profiles.js?v=20261130n';
+import { esc, toast, ms, confirmDialog } from './core.js?v=20261201a';
+import { db, fbOk, state, onUser, signIn, collection, doc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201a';
+import { byline, ensureProfile } from './profiles.js?v=20261201a';
 
 export let comments=[];let loaded=false;const subs=new Set();
 export const onComments=cb=>{subs.add(cb);if(loaded)cb()};
@@ -58,7 +60,9 @@ document.addEventListener('submit',async e=>{
   if(!await ensureProfile())return;
   const btn=f.querySelector('button');btn.disabled=true;
   const live=()=>document.querySelectorAll(`textarea[data-cin="${CSS.escape(k)}"]`);drafts.delete(k);live().forEach(x=>{x.value='';grow(x)});focusKey=k;caret=0;
-  try{await addDoc(collection(db,'comments'),{type,targetId,text,by:state.uid,byName:(state.me.displayName||'').slice(0,60),at:serverTimestamp()})}
+  try{await addDoc(collection(db,'comments'),{type,targetId,text,by:state.uid,byName:(state.me.displayName||'').slice(0,60),at:serverTimestamp()});
+    const owner=f.dataset.owner,where_=type==='kit'?'kit':type==='beat'?'beat':'beat for sale',link=type==='kit'?'library.html#browse':type==='beat'?`beats.html?beat=${encodeURIComponent(targetId)}`:`market.html#L-${encodeURIComponent(targetId)}`;
+    if(owner)sendNotif(owner,'comment',`${myName()} commented on your ${where_}: “${text.slice(0,60)}${text.length>60?'…':''}”`,link)}
   catch(x){drafts.set(k,text);live().forEach(y=>{y.value=text;grow(y)});console.error(x);toast(x?.code==='permission-denied'&&state.banned?'Your account has been suspended from posting.':'Couldn’t post ('+(x?.code||'error')+')')}
   btn.disabled=false;
 },true);

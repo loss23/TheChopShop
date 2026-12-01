@@ -1,8 +1,10 @@
 // Props on kits ("chops"). One vote doc per (kit, user): kitvotes/<kitId>_<uid>.
+import { notify as sendNotif } from './notify.js?v=20261201a';
+import { myName } from './social.js?v=20261201a';
 // Powers the Props button on kit cards and the weekly Charts page.
-import { esc, toast } from './core.js?v=20261130n';
-import { db, fbOk, state, onUser, signIn, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp } from './fb.js?v=20261130n';
-import { ms } from './core.js?v=20261130n';
+import { esc, toast } from './core.js?v=20261201a';
+import { db, fbOk, state, onUser, signIn, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp } from './fb.js?v=20261201a';
+import { ms } from './core.js?v=20261201a';
 
 export let votes=[];let loaded=false;const subs=new Set();
 export const onVotes=cb=>{subs.add(cb);if(loaded)cb()};
@@ -32,7 +34,7 @@ async function toggle(kitId,owner,btn){
   if(state.banned){toast('Your account has been suspended from posting.');return}
   if(owner&&owner===state.uid){toast('You can’t give props to your own kit');return}
   const ref=doc(db,'kitvotes',`${kitId}_${state.uid}`);btn&&(btn.disabled=true);
-  try{mine(kitId)?await deleteDoc(ref):await setDoc(ref,{kitId,uid:state.uid,at:serverTimestamp()})}
+  try{if(mine(kitId))await deleteDoc(ref);else{await setDoc(ref,{kitId,uid:state.uid,at:serverTimestamp()});if(owner)sendNotif(owner,'props',`${myName()} gave props to your kit`,'library.html#browse')}}
   catch(e){console.error(e);toast('Couldn’t give props ('+(e?.code||'error')+')')}
   btn&&(btn.disabled=false);
 }
