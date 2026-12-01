@@ -61,7 +61,8 @@ service cloud.firestore {
     match /props/{id} {
       allow read: if true;
       allow create: if active()
-        && request.resource.data.keys().hasOnly(['flipId','uid'])
+        && request.resource.data.keys().hasOnly(['flipId','uid','at'])
+        && (!('at' in request.resource.data) || request.resource.data.at == request.time)
         && request.resource.data.uid == request.auth.uid
         && id == request.resource.data.flipId + '_' + request.auth.uid;
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
@@ -86,17 +87,76 @@ service cloud.firestore {
       allow read: if true;
       allow create: if ownsNew()
         && request.resource.data.keys().hasOnly(['type','targetId','text','by','byName','at'])
-        && request.resource.data.type in ['kit', 'beat']
+        && request.resource.data.type in ['kit', 'beat', 'listing']
         && str(request.resource.data.targetId, 64)
         && ((request.resource.data.type == 'kit' && exists(/databases/$(database)/documents/packs/$(request.resource.data.targetId)))
-            || (request.resource.data.type == 'beat' && exists(/databases/$(database)/documents/beats/$(request.resource.data.targetId))))
+            || (request.resource.data.type == 'beat' && exists(/databases/$(database)/documents/beats/$(request.resource.data.targetId)))
+            || (request.resource.data.type == 'listing' && exists(/databases/$(database)/documents/listings/$(request.resource.data.targetId))))
         && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
         && str(request.resource.data.byName, 60)
         && request.resource.data.at == request.time;
       allow update: if false;
       allow delete: if signedIn() && (resource.data.by == request.auth.uid || isAdmin()
         || (resource.data.type == 'kit' && get(/databases/$(database)/documents/packs/$(resource.data.targetId)).data.by == request.auth.uid)
-        || (resource.data.type == 'beat' && get(/databases/$(database)/documents/beats/$(resource.data.targetId)).data.by == request.auth.uid));
+        || (resource.data.type == 'beat' && get(/databases/$(database)/documents/beats/$(resource.data.targetId)).data.by == request.auth.uid)
+        || (resource.data.type == 'listing' && get(/databases/$(database)/documents/listings/$(resource.data.targetId)).data.by == request.auth.uid));
+    }
+
+    // Records saved while crate digging ("My crate"). Private to each user.
+    match /digs/{id} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['uid','key','src','rights','rec','at'])
+        && request.resource.data.uid == request.auth.uid
+        && id.matches('^' + request.auth.uid + '_.*')
+        && str(request.resource.data.key, 200)
+        && request.resource.data.src in ['mb', 'pd', 'kit']
+        && str(request.resource.data.rights, 20)
+        && request.resource.data.rec is map
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Beat market: outright sales (one buyer, full rights, final). Buyers pay on the seller's own checkout page,
+    // which must be on a known payment host.
+    match /listings/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['title','genre','bpm','key','tags','desc','price','url','includes','rights','status','parts','dur','by','byName','at'])
+        && str(request.resource.data.title, 80) && request.resource.data.title.size() > 0
+        && str(request.resource.data.genre, 30) && str(request.resource.data.bpm, 6) && str(request.resource.data.key, 16)
+        && request.resource.data.tags is list && request.resource.data.tags.size() <= 8
+        && str(request.resource.data.desc, 1000) && str(request.resource.data.byName, 60)
+        && (request.resource.data.price is int || request.resource.data.price is float)
+        && request.resource.data.price > 0 && request.resource.data.price <= 100000
+        && request.resource.data.url is string && request.resource.data.url.size() <= 300
+        && request.resource.data.url.lower().matches('^https://(buy[.]stripe[.]com|checkout[.]stripe[.]com|(www[.])?paypal[.]com|paypal[.]me|([a-z0-9-]+[.])?gumroad[.]com|(www[.])?beatstars[.]com|(www[.])?airbit[.]com|payhip[.]com|ko-fi[.]com|(www[.])?buymeacoffee[.]com|[a-z0-9-]+[.]lemonsqueezy[.]com|([a-z0-9-]+[.])?bandcamp[.]com)(/.*)?$')
+        && str(request.resource.data.includes, 200)
+        && request.resource.data.rights in ['original', 'cleared', 'royalty-free']
+        && request.resource.data.status == 'available'
+        && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 6
+        && request.resource.data.dur is number && request.resource.data.dur <= 31
+        && request.resource.data.at == request.time;
+      // the only change allowed: the seller marks it sold, once. A sold beat (full rights) can't be relisted.
+      allow update: if signedIn() && resource.data.by == request.auth.uid
+        && resource.data.status == 'available'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'sold';
+      allow delete: if ownsOld();
+    }
+    // 30-second preview audio, split into parts: id = <listingId>-<part>
+    match /listingaudio/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['b64','sr','part','listing','by'])
+        && request.resource.data.b64 is string && request.resource.data.b64.size() <= 600000
+        && request.resource.data.sr == 22050
+        && request.resource.data.part is int && request.resource.data.part >= 0 && request.resource.data.part < 6
+        && str(request.resource.data.listing, 40)
+        && id == request.resource.data.listing + '-' + string(request.resource.data.part);
+      allow update: if false;
+      allow delete: if ownsOld();
     }
 
     // Saved beats from the beat maker. pattern/vols are maps keyed by row id (kick, snare, c0…c7).
@@ -150,10 +210,10 @@ service cloud.firestore {
       allow create: if active()
         && request.resource.data.keys().hasOnly(['type','target','owner','label','reason','note','by','status','at'])
         && request.resource.data.by == request.auth.uid
-        && request.resource.data.type in ['kit', 'flip', 'beat', 'user']
+        && request.resource.data.type in ['kit', 'flip', 'beat', 'listing', 'user']
         && str(request.resource.data.target, 128) && str(request.resource.data.owner, 128)
         && id == request.resource.data.type + '_' + request.resource.data.target + '_' + request.auth.uid
-        && request.resource.data.reason in ['uncleared', 'rights-label', 'offensive', 'spam', 'other']
+        && request.resource.data.reason in ['uncleared', 'scam', 'rights-label', 'offensive', 'spam', 'other']
         && str(request.resource.data.note, 500) && str(request.resource.data.label, 80)
         && request.resource.data.status == 'open'
         && request.resource.data.at == request.time;

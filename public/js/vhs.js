@@ -24,7 +24,7 @@ if(head){
 apply();
 
 // title glitch every so often
-const h1=document.querySelector('.hero h1,.pagehead h1');
+const h1=document.querySelector('.pagehead h1');
 if(h1&&!reduce){h1.dataset.text=h1.textContent;const g=()=>{if(!off&&!document.hidden){h1.classList.add('glitch');setTimeout(()=>h1.classList.remove('glitch'),420)}setTimeout(g,5000+Math.random()*7000)};setTimeout(g,1800)}
 
 // tracking wipe when moving between pages

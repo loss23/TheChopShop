@@ -1,8 +1,8 @@
-import { reportBtn } from './report.js?v=20261130c';
-import { $, esc, safeUrl, toast, ms } from './core.js?v=20261130c';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261130c';
-import { deleteFlip } from './content.js?v=20261130c';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130c';
+import { reportBtn } from './report.js?v=20261130l';
+import { $, esc, safeUrl, toast, ms } from './core.js?v=20261130l';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261130l';
+import { deleteFlip } from './content.js?v=20261130l';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261130l';
 
 let flips=[],props=[];
 /* ---------- flips ---------- */
@@ -24,7 +24,7 @@ function renderFlips(){if(!fbOk)return;const uid=state.uid;const q=$('#flipQ').v
 $('#flipQ').addEventListener('input',renderFlips);$('#flipSort').addEventListener('change',renderFlips);
 $('#flipList').addEventListener('click',async e=>{const p=e.target.closest('[data-prop]'),d=e.target.closest('[data-fdel]');
  if(p){if(!state.me){toast('Sign in to give props');return}const uid=state.uid,fid=p.dataset.prop,ref=doc(db,'props',`${fid}_${uid}`);p.disabled=true;
-  try{p.getAttribute('aria-pressed')==='true'?await deleteDoc(ref):await setDoc(ref,{flipId:fid,uid})}catch{toast('Couldn’t give props')}p.disabled=false}
+  try{p.getAttribute('aria-pressed')==='true'?await deleteDoc(ref):await setDoc(ref,{flipId:fid,uid,at:serverTimestamp()})}catch{toast('Couldn’t give props')}p.disabled=false}
  if(d){const f=flips.find(x=>x.id===d.dataset.fdel);if(f)await deleteFlip(f,props)}});
 
 

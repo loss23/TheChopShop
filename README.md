@@ -17,11 +17,16 @@ public/
   library.html        chopper + shared kit library
   flips.html          flips board
   beats.html          beat maker (16-step sequencer, synth drums + library chops)
-  charts.html         Chop charts: weekly + all-time leaderboard of kits by props
+  charts.html         charts: weekly + all-time leaderboards for kits and flips
+  market.html         Beat market: outright sales (one buyer, full rights, final), previews, seller checkout links
+  crate.html          Crate digging: 3D record crate with track info and clearance details
+  crate-config.js     optional YouTube API key for inline playback on the dig page
   admin.html          admin-only moderation page
   profile.html        your profile (or anyone's via profile.html?u=<uid>)
   logo.svg, favicon.*  logo + favicons (svg, 32px png, .ico, apple-touch-icon, 512px icon)
-  charts.html         Chop charts: weekly + all-time leaderboard of kits by props
+  charts.html         charts: weekly + all-time leaderboards for kits and flips
+  crate.html          Crate digging: 3D record crate with track info and clearance details
+  crate-config.js     optional YouTube API key for inline playback on the dig page
   admin.html          admin-only moderation page
   profile.html        your profile (username, picture, manage uploads); profile.html?u=<uid> for others
   logo.svg            logo; favicon.svg / favicon-32.png / favicon.ico / apple-touch-icon.png / icon-512.png
@@ -33,18 +38,29 @@ public/
   js/profiles.js      usernames, profile pictures, nav user chip, edit-profile dialog
   js/content.js       delete helpers (kits, flips, beats) with confirm dialog
   js/comments.js      comment threads on kits and beats
+  js/market.js        Beat market page
+  js/crate.js         Crate digging page
+  js/analyze.js       in-browser tempo + key estimation
+  js/rights.js        rights-holder directory + US public-domain cut-offs (shared)
+  js/handoff.js       passes audio from Crate digging to the chopper
   js/votes.js         Props on kits (kitvotes) + week helpers
   js/charts.js        Chop charts page
   js/report.js        Report buttons + report dialog
   js/admin.js         admin page (reports, all content, users & admins)
+  js/motion.js        scroll reveals, wordmark drop-in, letter waves
   js/vhs.js           VHS effects: on-screen display, tracking transitions, title glitch
   js/profiles.js      usernames, profile pictures, bylines, nav user chip
   js/content.js       shared delete actions (kits, flips, beats)
   js/comments.js      comment threads on kits and beats
+  js/crate.js         Crate digging page
+  js/analyze.js       in-browser tempo + key estimation
+  js/rights.js        rights-holder directory + US public-domain cut-offs (shared)
+  js/handoff.js       passes audio from Crate digging to the chopper
   js/votes.js         Props on kits (kitvotes) + week helpers
   js/charts.js        Chop charts page
   js/report.js        Report buttons + report dialog
   js/admin.js         admin page (reports, all content, users & admins)
+  js/motion.js        scroll reveals, wordmark drop-in, letter waves
   js/vhs.js           VHS effects: on-screen display, tracking transitions, title glitch
   js/<page>.js        one script per page
 firestore.rules       security rules (who can read/write what)
@@ -144,7 +160,7 @@ Google sign-in works on `localhost`. Opening `index.html` directly from disk won
 
 ## VHS effects
 
-The PLAY ▶ button in each page header turns the tape effects (scanlines, grain, glitches, page transitions) off or on, and the choice is remembered. Visitors whose system asks for reduced motion don't get the moving effects.
+The PLAY ▶ button in each page header turns the tape effects (scanlines, grain, glitches, page transitions) off or on, and the choice is remembered. The switch also turns off the animations (scroll reveals, wordmark drop-in, ticker, the deck's demo playhead). Visitors whose system asks for reduced motion don't get the moving effects.
 
 ## Chop charts
 
@@ -186,10 +202,71 @@ Kits and beats have comment threads (up to 500 characters each) on the Library, 
 
 ## Updating the site (cache busting)
 
-Every script and stylesheet link ends in `?v=<version>`, for example `js/fb.js?v=20261130c`. That makes browsers fetch matching files after an update instead of mixing old and new ones. When you change any JS or CSS file, bump the version everywhere at once:
+Every script and stylesheet link ends in `?v=<version>`, for example `js/fb.js?v=20261130k`. That makes browsers fetch matching files after an update instead of mixing old and new ones. When you change any JS or CSS file, bump the version everywhere at once:
 
 ```bash
 cd public
-OLD=20261130c; NEW=20261201a
+OLD=20261130k; NEW=20261201a
 grep -rl "?v=$OLD" . | xargs sed -i "s/?v=$OLD/?v=$NEW/g"     # macOS: sed -i '' ...
 ```
+
+## Charts: kits and flips
+
+The Charts page has two boards: **Kits** and **Flips**. Each has a weekly chart (from Monday 00:00 UTC), movement arrows, a top producers list and an all-time ranking. Link to `charts.html#flips` to open the Flips board directly.
+
+Props on flips now record when they were given. Props given before this update only count towards the all-time ranking.
+
+## Crate digging
+
+`crate.html` lets you thumb through a 3D crate of records. While a dig loads, the sleeves riffle forward. You flip through with the scroll wheel, dragging, the arrow keys or the buttons, and click the front record to pull it out.
+
+**Crates:**
+- **Records:** random official releases from **MusicBrainz**, filtered by genre, decade, region, format and keyword. Covers come from the **Cover Art Archive**.
+- **Public-domain 78s:** recordings old enough to be public domain in the US, from the **Internet Archive's Great 78 Project**. The cut-off moves forward automatically every January 1.
+- **Chop Shop kits:** the community's kits.
+- **My crate:** records you've saved. These are stored in the `digs` collection and are private to you.
+
+**Cleared samples only:** this toggle hides commercial records and shows only public-domain 78s and kits marked original, royalty-free or cleared.
+
+**Per record:**
+- **Details:** year, country, format, label and catalogue number, tags, and listen links (YouTube, Discogs, WhoSampled, Spotify).
+- **Tracklist:** each track has a ▶ button that plays a **30-second Deezer preview**. **Tempo and key** are estimated from that preview in the browser, falling back to Deezer's tempo figure.
+- **Artist:** type, region, active years and tags from MusicBrainz, plus a short **Wikipedia** summary.
+- **Clearance:**
+  - a public-domain check by year;
+  - the likely current owner of the label's catalog, matched against the Find owners directory;
+  - credited songwriters and publishers when MusicBrainz has them;
+  - one click to Find owners, Songview or The MLC.
+- **Public-domain 78s:** these play on the page. **Find tempo & key** analyses the actual audio, and **Chop it** sends the record straight into the Library chopper. If the Internet Archive doesn't let the page read a file, use Download MP3 instead.
+
+**Optional:** put a YouTube Data API key in `public/crate-config.js` to play the top YouTube result for a record inline. Restrict the key to your domain. The free quota allows about 100 searches a day.
+
+The dig page talks directly to public APIs (MusicBrainz, Cover Art Archive, Internet Archive, Deezer, Wikidata and Wikipedia) and needs no keys. MusicBrainz asks for no more than one request per second, and the page keeps to that.
+
+## Beat market
+
+`market.html` lets producers sell beats outright. **There are no leases:** every sale gives one buyer full, exclusive rights, and all sales are final.
+
+**For sellers:**
+- Upload a beat. The market keeps a **30-second preview** (mono, 22 kHz), and you choose where it starts. Tempo and key are detected automatically.
+- Fill in the title, genre, tags and a description, and say whether the beat uses samples: fully original, royalty-free samples, or cleared samples.
+- Set **one price** and **one checkout link**, plus an optional "what the buyer gets" note (for example untagged WAV, stems, project file).
+- Before listing, sellers confirm they own the rights, the beat has no uncleared samples, and that they're selling full exclusive rights to one buyer with the sale final.
+- Checkout links must come from a known payment host: Stripe, PayPal, Gumroad, BeatStars, Airbit, Payhip, Ko-fi, Buy Me a Coffee, Lemon Squeezy or Bandcamp. Both the page and `firestore.rules` enforce this.
+- After a sale, the seller presses **Mark sold**. That is permanent: a sold beat can't be relisted (enforced in `firestore.rules`). Sellers can still delete their listings. "My beats for sale" on a profile opens `market.html?seller=<uid>`.
+
+**For buyers:**
+- Search and filter by genre and maximum price, sort by date or price, and play previews with a bottom player bar.
+- **Buy ↗** opens the seller's own checkout in a new tab. **Details** shows the description and what's included.
+- **The Chop Shop never handles money or card details.** Delivery of the files is between buyer and seller.
+
+**Moderation:**
+- Listings have comments and a **⚑ Report** button, with a new "Scam, fake checkout or not delivered" reason.
+- Admins see reported listings, including their checkout links, in the Admin page's Reports and All content tabs.
+- Banning a user with "delete everything" also removes their listings.
+
+**Data:** listings (with `price`, `url` and `includes` fields) are stored in the `listings` collection, and preview audio in `listingaudio` (split into parts of up to about 530 KB each).
+Older listings that stored a `licenses` array still display, using the first tier's price and link.
+
+**Taking payments on-site instead:** this needs a server, such as Firebase Cloud Functions on the Blaze plan with Stripe Connect. The current design keeps the site on free hosting.
+

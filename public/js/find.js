@@ -1,22 +1,11 @@
-import { $, esc, copy, toast } from './core.js?v=20261130c';
-import { byline, onProfiles } from './profiles.js?v=20261130c';
-import { db, sub, collection, query, orderBy, limit } from './fb.js?v=20261130c';
+import { $, esc, copy, toast } from './core.js?v=20261130l';
+import { DIR, matchDir } from './rights.js?v=20261130l';
+import { byline, onProfiles } from './profiles.js?v=20261130l';
+import { db, sub, collection, query, orderBy, limit } from './fb.js?v=20261130l';
 
 const ST={'Cleared':'ok','Pre-cleared source':'ok','Clearance in progress':'warn','Not cleared — practice only':'red'};
 let flips=[];
 /* ---------- finder ---------- */
-const DIR=[
- {n:'Universal Music Publishing Group',t:'Publisher',a:['umpg','universal music publishing','universal publishing','polygram','rondor'],u:'https://www.umusicpub.com/',x:'Each territory office has a "How to License Music" page. Its U.S. (Nashville) page lists umpg.licensing@umusic.com.'},
- {n:'Sony Music Publishing',t:'Publisher',a:['sony music publishing','sony/atv','sony atv','emi','emi april','emi blackwood','jobete','famous music'],u:'https://www.sonymusicpub.com/',x:'Owns the former EMI Music Publishing catalog, including Jobete (Motown songs).'},
- {n:'Warner Chappell Music',t:'Publisher',a:['warner chappell','warner/chappell','chappell','warner-tamerlane','warner tamerlane','wb music'],u:'https://www.warnerchappell.com/',x:''},
- {n:'Kobalt Music',t:'Publisher',a:['kobalt'],u:'https://www.kobaltmusic.com/',x:''},
- {n:'BMG Rights Management',t:'Publisher & label',a:['bmg','chrysalis'],u:'https://www.bmg.com/',x:''},
- {n:'Concord',t:'Publisher & label',a:['concord','fantasy','stax','prestige','riverside','imagem','boosey'],u:'https://concord.com/',x:'Stax: later-era masters sit with Concord; pre-1968 Stax masters went to Atlantic (Warner). Check the release year.'},
- {n:'Reservoir Media',t:'Publisher & label',a:['reservoir','tommy boy'],u:'https://www.reservoir-media.com/',x:''},
- {n:'Primary Wave',t:'Publisher',a:['primary wave'],u:'https://www.primarywave.com/',x:''},
- {n:'Universal Music Group',t:'Masters',a:['umg','universal','motown','def jam','island','capitol','interscope','geffen','verve','blue note','chess','mca','polydor','mercury','a&m','decca','impulse'],u:'https://www.universalmusic.com/',x:'Master licensing runs through the local UMG company in the country of release.'},
- {n:'Sony Music Entertainment',t:'Masters',a:['sony music','columbia','rca','epic','legacy','arista','jive','okeh'],u:'https://www.sonymusic.com/',x:"Sony Music's European licensing page has a recording-rights request form, and reminds you publishing is cleared separately."},
- {n:'Warner Music Group',t:'Masters',a:['wmg','warner','atlantic','elektra','asylum','rhino','reprise','warner bros','atco','sire','nonesuch','parlophone'],u:'https://www.wmg.com/',x:''}];
 const HELP=[
  {n:'Songview',d:'ASCAP + BMI (with SESAC and GMR data) song ownership, splits and publisher contacts.',u:'https://repertoire.bmi.com/'},
  {n:'The MLC',d:'Who administers U.S. mechanical rights for a song.',u:'https://portal.themlc.com/search'},
@@ -34,7 +23,6 @@ const lookups=q=>{const e=encodeURIComponent(q);return[
  ['WhoSampled','Who else sampled it, and the credits they listed',`https://www.whosampled.com/search/?q=${e}`],
  ['U.S. Copyright Office records','Registrations and ownership transfers','https://publicrecords.copyright.gov/'],
  ['Web search','Publisher and label mentions',`https://duckduckgo.com/?q=${e}+publisher+record+label`]]};
-const matchDir=s=>{s=s.toLowerCase().trim();if(s.length<3)return[];return DIR.filter(d=>d.a.some(a=>s.includes(a)||(a.length>=4&&a.includes(s)))||d.n.toLowerCase().includes(s))};
 $('#findForm').addEventListener('submit',ev=>{ev.preventDefault();
  const song=$('#fSong').value.trim(),art=$('#fArtist').value.trim(),own=$('#fOwner').value.trim();
  if(!song&&!art){toast('Enter a song or an artist');return}

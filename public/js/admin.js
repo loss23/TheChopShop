@@ -1,15 +1,15 @@
 // Admin page: report queue, all user content, users (ban / reset profile / admin role).
-import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261130c';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261130c';
-import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261130c';
-import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261130c';
-import { getChop, playBuf } from './audio.js?v=20261130c';
-import { REASONS } from './report.js?v=20261130c';
+import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261130l';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261130l';
+import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261130l';
+import { deleteKit, deleteFlip, deleteBeat, deleteListing } from './content.js?v=20261130l';
+import { getChop, playBuf } from './audio.js?v=20261130l';
+import { REASONS } from './report.js?v=20261130l';
 
 const REASON=Object.fromEntries(REASONS);
-const TYPE_LABEL={kit:'Kit',flip:'Flip',beat:'Beat',user:'Profile'};
+const TYPE_LABEL={kit:'Kit',flip:'Flip',beat:'Beat',listing:'Listing',user:'Profile'};
 let tab=location.hash.slice(1)||'reports';
-let reports=[],packs=[],flips=[],beats=[],banned=[],admins=[],started=false;
+let reports=[],packs=[],flips=[],beats=[],listings=[],banned=[],admins=[],started=false;
 const date=v=>new Date(ms(v)).toLocaleDateString();
 const box=$('#admin');
 
@@ -21,10 +21,11 @@ function start(){
   w(query(collection(db,'packs'),orderBy('at','desc'),limit(500)),v=>packs=v);
   w(query(collection(db,'flips'),orderBy('at','desc'),limit(500)),v=>flips=v);
   w(query(collection(db,'beats'),orderBy('at','desc'),limit(500)),v=>beats=v);
+  w(query(collection(db,'listings'),orderBy('at','desc'),limit(500)),v=>listings=v);
   w(collection(db,'banned'),v=>banned=v);
   w(collection(db,'admins'),v=>admins=v);
 }
-const findItem=(type,id)=>type==='kit'?packs.find(x=>x.id===id):type==='flip'?flips.find(x=>x.id===id):type==='beat'?beats.find(x=>x.id===id):type==='user'?(profiles.get(id)?{id,...profiles.get(id)}:null):null;
+const findItem=(type,id)=>type==='listing'?listings.find(x=>x.id===id):type==='kit'?packs.find(x=>x.id===id):type==='flip'?flips.find(x=>x.id===id):type==='beat'?beats.find(x=>x.id===id):type==='user'?(profiles.get(id)?{id,...profiles.get(id)}:null):null;
 const isBanned=uid=>banned.some(b=>b.id===uid);
 const isAdminUid=uid=>admins.some(a=>a.id===uid);
 
@@ -37,6 +38,7 @@ async function removeItem(type,item,{ask=true}={}){
   if(type==='kit')return deleteKit(item,{force:!ask});
   if(type==='flip')return deleteFlip(item,[],{force:!ask});
   if(type==='beat')return deleteBeat(item,{force:!ask});
+  if(type==='listing')return deleteListing(item,{force:!ask});
   if(type==='user')return resetProfile(item.id,{ask});
 }
 async function resetProfile(uid,{ask=true}={}){
@@ -51,12 +53,12 @@ async function ban(uid){
   const n={kits:packs.filter(x=>x.by===uid).length,flips:flips.filter(x=>x.by===uid).length,beats:beats.filter(x=>x.by===uid).length};
   f.innerHTML=`<p style="margin:0">${esc(handleOf(uid,'This user'))} won’t be able to post kits, flips, beats, props, reports or profile changes.</p>
    <div><label for="bReason">Reason (only admins see this)</label><input id="bReason" maxlength="300" placeholder="e.g. repeatedly uploading ripped records"></div>
-   <label class="chk"><input type="checkbox" id="bWipe"> Also delete everything they’ve posted (${n.kits} kits, ${n.flips} flips, ${n.beats} beats)</label>
+   <label class="chk"><input type="checkbox" id="bWipe"> Also delete everything they’ve posted (${n.kits} kits, ${n.flips} flips, ${n.beats} beats, ${listings.filter(x=>x.by===uid).length} listings)</label>
    <label class="chk"><input type="checkbox" id="bReset"> Also reset their profile</label>`;
   const ok=await modal({title:'Ban this account?',body:f,ok:'Ban account',danger:true});if(!ok)return;
   const reason=f.querySelector('#bReason').value.trim().slice(0,300),wipe=f.querySelector('#bWipe').checked,reset=f.querySelector('#bReset').checked;
   try{await setDoc(doc(db,'banned',uid),{by:state.uid,reason,at:serverTimestamp()})}catch(e){console.error(e);toast('Couldn’t ban ('+(e?.code||'error')+')');return}
-  if(wipe){let n=0;for(const k of packs.filter(x=>x.by===uid))if(await deleteKit(k,{force:true}))n++;for(const x of flips.filter(x=>x.by===uid))if(await deleteFlip(x,[],{force:true}))n++;for(const b of beats.filter(x=>x.by===uid))if(await deleteBeat(b,{force:true}))n++;toast(`Banned and removed ${n} posts`)}
+  if(wipe){let n=0;for(const k of packs.filter(x=>x.by===uid))if(await deleteKit(k,{force:true}))n++;for(const x of flips.filter(x=>x.by===uid))if(await deleteFlip(x,[],{force:true}))n++;for(const b of beats.filter(x=>x.by===uid))if(await deleteBeat(b,{force:true}))n++;for(const l of listings.filter(x=>x.by===uid))if(await deleteListing(l,{force:true}))n++;toast(`Banned and removed ${n} posts`)}
   else toast('Account banned');
   if(reset)await resetProfile(uid,{ask:false});
 }
@@ -69,6 +71,7 @@ const itemSummary=(type,it)=>{
   if(!it)return '<p class="note">This item has already been removed.</p>';
   if(type==='kit')return `<div class="note">${(it.chops||[]).length} chops · rights: <b>${esc(it.rights)}</b>${it.src?' · source: '+esc(it.src):''}</div><div class="pads mini">${(it.chops||[]).slice(0,16).map((c,i)=>`<button class="pad" data-play="${esc(c.id)}" style="background:${PADC[i%8]}" aria-label="Play chop ${i+1}">${i+1}</button>`).join('')}</div>`;
   if(type==='flip')return `<div class="note">${esc(it.type)} of <b>${esc(it.sample)}</b> · ${esc(it.status)}</div>${it.rights?`<p class="note">Rights notes: ${esc(it.rights)}</p>`:''}${/^https:\/\//.test(it.link||'')?`<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link)}</a>`:''}`;
+  if(type==='listing')return `<div class="note">${esc(it.genre||'')}${it.bpm?' · '+esc(it.bpm)+' BPM':''} · ${esc(it.status||'')} · rights: <b>${esc(it.rights||'')}</b></div><div class="note">Full-rights sale · $${esc(it.price??it.licenses?.[0]?.price??'')} → ${esc(String(it.url??it.licenses?.[0]?.url??'').slice(0,90))}</div><a href="market.html?l=${encodeURIComponent(it.id)}">open in market</a>`;
   if(type==='beat')return `<div class="note">${esc(it.bpm)} BPM · <a href="beats.html?beat=${encodeURIComponent(it.id)}">open in beat maker</a></div>`;
   if(type==='user')return `<div class="row">${avatar(it.id,it.name,'lg')}<div><b>${esc(it.username?'@'+it.username:'')}</b>${it.name?`<div class="note">${esc(it.name)}</div>`:''}</div></div>`;
   return '';
@@ -93,9 +96,9 @@ function renderReports(){
 }
 function renderContent(){
   const q=($('#cQ')?.value||'').toLowerCase().trim(),t=$('#cT')?.value||'';
-  const all=[...packs.map(x=>({...x,_t:'kit',_n:x.name})),...flips.map(x=>({...x,_t:'flip',_n:x.title})),...beats.map(x=>({...x,_t:'beat',_n:x.name}))]
+  const all=[...packs.map(x=>({...x,_t:'kit',_n:x.name})),...flips.map(x=>({...x,_t:'flip',_n:x.title})),...beats.map(x=>({...x,_t:'beat',_n:x.name})),...listings.map(x=>({...x,_t:'listing',_n:x.title}))]
     .filter(x=>(!t||x._t===t)&&(!q||[x._n,x.sample,x.src,handleOf(x.by,x.byName)].join(' ').toLowerCase().includes(q))).sort((a,b)=>ms(b.at)-ms(a.at)).slice(0,200);
-  return `<div class="row filters"><input id="cQ" placeholder="Search titles, samples, @usernames" value="${esc(q)}"><select id="cT"><option value="">All types</option><option value="kit"${t==='kit'?' selected':''}>Kits</option><option value="flip"${t==='flip'?' selected':''}>Flips</option><option value="beat"${t==='beat'?' selected':''}>Beats</option></select></div>
+  return `<div class="row filters"><input id="cQ" placeholder="Search titles, samples, @usernames" value="${esc(q)}"><select id="cT"><option value="">All types</option><option value="kit"${t==='kit'?' selected':''}>Kits</option><option value="flip"${t==='flip'?' selected':''}>Flips</option><option value="beat"${t==='beat'?' selected':''}>Beats</option><option value="listing"${t==='listing'?' selected':''}>Listings</option></select></div>
   ${all.length?`<div class="atable">${all.map(x=>`<div class="arow"><span class="pill">${TYPE_LABEL[x._t]}</span><b class="aname">${esc(x._n)}</b><span>${byline(x.by,x.byName)}</span><span class="note">${date(x.at)}</span>${reports.some(r=>r.target===x.id)?'<span class="pill red">reported</span>':'<span></span>'}<button class="btn sm alt danger" data-del="${esc(x._t)}" data-id="${esc(x.id)}">Delete</button></div>`).join('')}</div>`:'<div class="empty">Nothing matches.</div>'}`;
 }
 function renderUsers(){

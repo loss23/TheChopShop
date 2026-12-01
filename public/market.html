@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat market · The Chop Shop</title>
+<meta name="description" content="Buy beats outright on The Chop Shop: one buyer, full rights, sales final. Preview every beat and pay the producer directly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261130l">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3b2416">
+<meta property="og:image" content="icon-512.png">
+</head>
+<body data-ch="09" data-tape="BEAT MARKET">
+<nav class="top"><div class="wrap">
+<a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a>
+<div class="navlinks"><a class="l" href="clear.html">Clear it</a><a class="l" href="find.html">Find owners</a><a class="l" href="crate.html">Dig</a><a class="l" href="library.html">Library</a><a class="l" href="flips.html">Flips</a><a class="l" href="beats.html">Beat maker</a><a class="l" href="market.html" aria-current="page">Market</a><a class="l" href="charts.html">Charts</a></div>
+<div class="navuser" id="navUser"></div>
+</div></nav>
+<main>
+<header class="pagehead"><div class="wrap"><div><span class="track">SIDE B · 05</span><h1>Beat market</h1><p>Buy beats outright from Chop Shop producers: one buyer, full rights, and all sales are final. Preview every beat, then pay the producer directly on their own checkout page. Every beat here is sample-free or cleared.</p></div><svg class="reels" viewBox="0 0 200 128" aria-hidden="true"><rect x="2" y="2" width="196" height="124" rx="14" fill="var(--paper)" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="14" width="164" height="44" rx="5" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><rect x="18" y="40" width="164" height="4.5" fill="var(--yel)"/><rect x="18" y="44.5" width="164" height="4.5" fill="var(--red)"/><rect x="18" y="49" width="164" height="4.5" fill="var(--rust)"/><rect x="18" y="53.5" width="164" height="4.5" fill="var(--deep)"/><rect x="28" y="22" width="70" height="5" rx="2.5" fill="currentColor" opacity=".8"/><rect x="28" y="31" width="44" height="4" rx="2" fill="currentColor" opacity=".35"/><rect x="46" y="70" width="108" height="36" rx="18" fill="currentColor"/><g class="reel"><circle cx="70" cy="88" r="13" fill="var(--paper)"/><path d="M70 77v6M70 93v6M59 88h6M75 88h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><g class="reel"><circle cx="130" cy="88" r="13" fill="var(--paper)"/><path d="M130 77v6M130 93v6M119 88h6M135 88h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><circle cx="22" cy="112" r="3" fill="currentColor" opacity=".4"/><circle cx="178" cy="112" r="3" fill="currentColor" opacity=".4"/></svg></div></header>
+<section class="band" id="browse"><div class="wrap">
+<div class="marketbar">
+<input id="mQ" placeholder="Search beats, tags, producers" aria-label="Search beats">
+<select id="mGenre" aria-label="Genre"></select>
+<select id="mMax" aria-label="Maximum price"><option value="">Any price</option><option value="25">Up to $25</option><option value="50">Up to $50</option><option value="100">Up to $100</option><option value="250">Up to $250</option></select>
+<select id="mSort" aria-label="Sort"><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select>
+<label class="chk sm"><input type="checkbox" id="mSold"> Show sold</label>
+<button class="btn alt sm" id="mMine" type="button" aria-pressed="false" hidden>My listings</button>
+<a class="btn hot sm" href="#sell">+ Sell a beat</a>
+</div>
+<div class="marketmeta"><span class="vt" id="mCount"></span><span class="sellerchip" id="mSeller" hidden>Beats by <span id="mSellerName"></span> <button type="button" class="linkbtn" id="mClearSeller">show all</button></span></div>
+<div class="listings" id="listings"><div class="empty">Loading the market…</div></div>
+<div class="marketsafe">
+<div><h3>How buying works</h3><p class="note">Press <b>Buy</b> and you’ll go to the producer’s own checkout (Stripe, PayPal, Gumroad, BeatStars and similar). You get <b>full, exclusive rights</b> — the beat comes off the market for everyone else. <b>All sales are final.</b> The producer delivers the files; The Chop Shop never sees your payment details and doesn’t take a cut.</p></div>
+<div><h3>Stay safe</h3><p class="note">Only pay through the checkout link on a listing — never by direct transfer to someone who messages you. If a seller doesn’t deliver or a link looks wrong, use <b>⚑ Report</b> and the admins will step in.</p></div>
+<div><h3>Samples</h3><p class="note">Listings must be sample-free, use royalty-free samples, or have every sample cleared. Report a beat that uses an uncleared sample.</p></div>
+</div>
+</div></section>
+<section class="band dark" id="sell"><div class="wrap">
+<h2>Sell a beat</h2>
+<p class="note" style="max-width:68ch">Upload a preview (we keep 30 seconds, mono, for listening only — never upload your full files here), set your price and paste a checkout link. Beats sell outright: one buyer gets full, exclusive rights, and the sale is final.</p>
+<form class="sellform" id="sellForm">
+<div class="card sellcol">
+<h3>1 · Preview</h3>
+<div class="drop" id="pdrop" tabindex="0" role="button"><b>Drop your beat here</b> or click to choose a file<br><span class="note">Tempo and key are detected automatically</span></div>
+<input type="file" id="pfile" accept="audio/*" hidden>
+<p class="note" id="pInfo"></p>
+<div id="pWave" hidden>
+<div class="pwave"><canvas id="pCanvas"></canvas></div>
+<div class="row" id="pStartRow"><label for="pStart" style="margin:0">Preview starts at <span id="pStartV">0:00</span></label><input type="range" id="pStart" min="0" max="0" value="0" style="flex:1"></div>
+<button class="btn alt sm" type="button" id="pPlay">▶ Hear the preview</button>
+</div>
+</div>
+<div class="card sellcol">
+<h3>2 · Details</h3>
+<div class="form">
+<div class="full"><label for="sTitle">Title</label><input id="sTitle" maxlength="80" required></div>
+<div><label for="sGenre">Genre</label><select id="sGenre"></select></div>
+<div><label for="sBpm">BPM</label><input id="sBpm" maxlength="6" inputmode="decimal"></div>
+<div><label for="sKey">Key</label><input id="sKey" maxlength="16" placeholder="e.g. A minor"></div>
+<div><label for="sTags">Tags</label><input id="sTags" maxlength="120" placeholder="dark, soulful, piano"></div>
+<div class="full"><label for="sDesc">Description (optional)</label><textarea id="sDesc" maxlength="1000" placeholder="What’s in it, what it’s good for, how the files come"></textarea></div>
+<div class="full"><label for="sRights">Samples</label><select id="sRights"><option value="original">No samples — fully original</option><option value="royalty-free">Uses royalty-free / pre-cleared samples</option><option value="cleared">Uses samples I have cleared (I hold the licenses)</option></select></div>
+</div>
+</div>
+<div class="card sellcol full">
+<h3>3 · Price &amp; checkout</h3>
+<p class="note">Every sale on The Chop Shop is a <b>full, exclusive sale to one buyer</b> — no leases. All sales are final.</p>
+<div class="form">
+<div><label for="sPrice">Price (USD)</label><input id="sPrice" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="e.g. 300" required></div>
+<div class="full"><label for="sUrl">Checkout link</label><input id="sUrl" type="url" maxlength="300" placeholder="https://buy.stripe.com/…" required><span class="note">Stripe Payment Link, PayPal, Gumroad, BeatStars, Airbit, Payhip, Ko-fi, Buy Me a Coffee, Lemon Squeezy or Bandcamp. Set it to sell one copy if your platform allows.</span></div>
+<div class="full"><label for="sIncludes">What the buyer gets (optional)</label><input id="sIncludes" maxlength="200" placeholder="e.g. untagged WAV, trackout stems, project file"></div>
+</div>
+<label class="chk"><input type="checkbox" id="sOwn"> I made this beat (or co-produced it with permission) and I own all the rights I’m selling.</label>
+<label class="chk"><input type="checkbox" id="sNoUncleared"> It contains no uncleared samples, and I’ll deliver the files to the buyer through my checkout.</label>
+<label class="chk"><input type="checkbox" id="sFinal"> I’m selling full, exclusive rights to one buyer. The sale is final, and I’ll mark the beat sold as soon as it’s bought — and won’t sell or license it again.</label>
+<div class="row"><button class="btn" type="submit" id="sSubmit">List my beat</button><span class="note" id="sMsg" role="alert"></span></div>
+</div>
+</form>
+</div></section>
+<div class="pbar" id="pbar" hidden><div class="pbarfill" id="pbarFill"></div><div class="pbarin"><b id="pbarTitle"></b><span id="pbarBy" class="note"></span><span class="vt" id="pbarTime"></span><button class="btn sm" id="pbarStop" type="button">■ Stop</button></div></div>
+</main>
+<footer class="band"><div class="wrap foot">
+<div><p class="bye">Keep digging.</p><a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
+<nav class="footlinks" aria-label="Site"><a href="profile.html">Profile</a><a href="clear.html">Clear it</a><a href="find.html">Find owners</a><a href="crate.html">Crate digging</a><a href="library.html">Library</a><a href="flips.html">Flips</a><a href="beats.html">Beat maker</a><a href="market.html">Market</a><a href="charts.html">Charts</a></nav>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/vhs.js?v=20261130l"></script>
+<script type="module" src="js/motion.js?v=20261130l"></script>
+<script type="module" src="js/profiles.js?v=20261130l"></script>
+<script type="module" src="js/market.js?v=20261130l"></script>
+</body>
+</html>

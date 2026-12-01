@@ -1,10 +1,10 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130c';
-import { reportBtn } from './report.js?v=20261130c';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261130l';
+import { reportBtn } from './report.js?v=20261130l';
 // Profile page: profile.html (you) or profile.html?u=<uid> (anyone). Lists their kits, flips and beats.
-import { $, esc, ms } from './core.js?v=20261130c';
-import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js?v=20261130c';
-import { profiles, onProfiles, avatar, editProfile } from './profiles.js?v=20261130c';
-import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261130c';
+import { $, esc, ms } from './core.js?v=20261130l';
+import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js?v=20261130l';
+import { profiles, onProfiles, avatar, editProfile } from './profiles.js?v=20261130l';
+import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261130l';
 
 const param=new URLSearchParams(location.search).get('u');
 let uid=null,kits=[],flips=[],beats=[],unsubs=[];
@@ -33,7 +33,7 @@ function render(){
       ${avatar(uid,p.name||fallback,'xl')}
       <div class="pinfo"><h2>${p.username?'@'+esc(p.username):esc(fallback||'Unnamed producer')}</h2>${p.name?`<p class="pname">${esc(p.name)}</p>`:''}
         <div class="row stats"><span><b>${kits.length}</b> kits</span><span><b>${flips.length}</b> flips</span><span><b>${beats.length}</b> beats</span></div></div>
-      ${mine?'<div class="row pact"><button class="btn" id="pEdit" type="button">Edit profile</button><button class="btn alt" id="pOut" type="button">Sign out</button></div>':`<div class="row pact">${reportBtn('user',uid,uid,p.username?'@'+p.username:(fallback||''))}</div>`}
+      ${mine?`<div class="row pact"><button class="btn" id="pEdit" type="button">Edit profile</button><a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">My beats for sale</a><button class="btn alt" id="pOut" type="button">Sign out</button></div>`:`<div class="row pact"><a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">Beats for sale</a>${reportBtn('user',uid,uid,p.username?'@'+p.username:(fallback||''))}</div>`}
     </div>
     ${mine&&!p.username?'<div class="status warn-box">You haven’t picked a username yet. Your posts show your Google name until you do.</div>':''}
     ${section('Kits',kits,mine?'No kits yet. <a href="library.html">Chop something</a>.':'No kits yet.',k=>`<article class="pitem"><div><h3>${esc(k.name)}</h3><div class="note">${(k.chops||[]).length} chops${k.bpm?' · '+esc(k.bpm)+' BPM':''} · ${date(k.at)}</div></div><div class="row"><a class="btn sm alt" href="beats.html?kit=${encodeURIComponent(k.id)}">Make a beat</a>${commentBtn('kit',k.id)}${reportBtn('kit',k.id,uid,k.name)}${del?`<button class="btn sm alt danger" data-dk="${esc(k.id)}">Delete</button>`:''}</div>${threadHTML('kit',k.id,uid)}</article>`)}

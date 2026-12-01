@@ -1,6 +1,6 @@
 // Home hero: a sliced waveform whose 8 slices are playable drum pads (click, tap or keys 1–8).
-import { $ } from './core.js?v=20261130c';
-import './profiles.js?v=20261130c';
+import { $ } from './core.js?v=20261130l';
+import './profiles.js?v=20261130l';
 
 const hs=$('#heroSvg');
 const SOUNDS=['Kick','Hat','Snare','Hat','Kick','Clap','O-hat','Rim'];
@@ -10,7 +10,7 @@ const draw=()=>{const W=hs.clientWidth,H=hs.clientHeight;if(!W)return;
   for(let s=0;s<slices;s++){const x=s*sw;
     regs+=`<g class="hpad" data-i="${s}" role="button" tabindex="0" aria-label="Play ${SOUNDS[s]}"><rect x="${x+2}" y="14" width="${sw-4}" height="${H-28}" rx="8" fill="${s%2?'rgba(59,36,22,.16)':'rgba(255,247,232,.10)'}"/><rect class="flashr" x="${x+2}" y="14" width="${sw-4}" height="${H-28}" rx="8"/><text x="${x+10}" y="40" font-family="VT323,monospace" font-size="${W<520?18:24}" fill="#fff7e8">${s+1}</text>${W>=640?`<text x="${x+10}" y="${H-24}" font-family="VT323,monospace" font-size="16" fill="#fff7e8" opacity=".8">${SOUNDS[s].toUpperCase()}</text>`:''}</g>`}
   for(let i=0;i<n;i++){const t=i/n,beat=Math.pow(1-((t*slices)%1),3);const a=(0.18+0.62*beat*(0.6+0.4*rnd()))*(H*.36)*(0.55+0.45*rnd());bars+=`<rect x="${i*5}" y="${mid-a}" width="3" height="${a*2}" rx="1.5" fill="#fff7e8" pointer-events="none"/>`}
-  hs.innerHTML=regs+bars;};
+  hs.innerHTML=regs+bars+`<rect class="hph" x="-4" y="8" width="3" height="${H-16}" rx="1.5"/>`;};
 const ro=new ResizeObserver(draw);ro.observe(hs);
 
 // tiny drum synth
@@ -21,7 +21,28 @@ const nz=(c,t,v,type,f,dec)=>{const s=c.createBufferSource();s.buffer=noise(c);c
 const tone=(c,t,v,f0,f1,dec,type='sine')=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dec*.4);o.connect(env(c,t,v,dec));o.start(t);o.stop(t+dec+.05)};
 const V=[c=>tone(c,c.currentTime,.9,150,42,.45),c=>nz(c,c.currentTime,.35,'highpass',7600,.05),c=>{nz(c,c.currentTime,.6,'highpass',1300,.2);tone(c,c.currentTime,.4,200,150,.1,'triangle')},c=>nz(c,c.currentTime,.3,'highpass',8200,.04),
   c=>tone(c,c.currentTime,.9,140,40,.5),c=>{for(const d of [0,.011,.023])nz(c,c.currentTime+d,.5,'bandpass',1450,d===.023?.2:.03)},c=>nz(c,c.currentTime,.3,'highpass',7200,.32),c=>tone(c,c.currentTime,.5,900,600,.06,'square')];
-const hit=i=>{const c=ac();c.resume&&c.resume();V[i](c);const g=hs.querySelector(`.hpad[data-i="${i}"]`);if(g){g.classList.remove('on');void g.getBBox();g.classList.add('on')}};
+const leds=document.querySelectorAll('.leds i');
+const hit=i=>{const c=ac();c.resume&&c.resume();V[i](c);const l=leds[i%4];if(l){l.classList.add('on');clearTimeout(l._t);l._t=setTimeout(()=>l.classList.remove('on'),140)}const g=hs.querySelector(`.hpad[data-i="${i}"]`);if(g){g.classList.remove('on');void g.getBBox();g.classList.add('on')}};
 hs.addEventListener('pointerdown',e=>{const g=e.target.closest('.hpad');if(g){e.preventDefault();hit(+g.dataset.i)}});
 hs.addEventListener('keydown',e=>{const g=e.target.closest('.hpad');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hit(+g.dataset.i)}});
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.metaKey||e.ctrlKey)return;const i='12345678'.indexOf(e.key);if(i>=0)hit(i)});
+
+// silent demo: a playhead sweeps the 8 slices at 90 BPM (one slice per beat), lights blink in time.
+{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fx=()=>!document.documentElement.classList.contains('vhs-off');
+  const deck=document.querySelector('.deck');let hover=false,last=-1,t0=performance.now();
+  if(deck){deck.addEventListener('pointerenter',()=>hover=true);deck.addEventListener('pointerleave',()=>{hover=false;t0=performance.now()})}
+  const beat=60/90*1000;
+  const loop=now=>{
+    const ph=hs.querySelector('.hph');
+    if(ph&&!reduce&&fx()&&!hover&&!document.hidden){
+      const W=hs.clientWidth,pos=((now-t0)/(beat*8))%1,slice=Math.floor(pos*8);
+      ph.setAttribute('x',String(pos*W-1.5));ph.style.opacity='1';
+      if(slice!==last){last=slice;hs.querySelectorAll('.hpad.cur').forEach(g=>g.classList.remove('cur'));const g=hs.querySelector(`.hpad[data-i="${slice}"]`);g&&g.classList.add('cur');
+        const l=leds[slice%4];if(l){l.classList.add('on');clearTimeout(l._t);l._t=setTimeout(()=>l.classList.remove('on'),160)}}
+    }else if(ph){ph.style.opacity='0';hs.querySelectorAll('.hpad.cur').forEach(g=>g.classList.remove('cur'));last=-1}
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}

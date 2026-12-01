@@ -1,0 +1,4 @@
+// Pass an audio file from one page to another (Crate digging → Library chopper) via IndexedDB.
+const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('chopshop',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+export async function putHandoff(blob,name){const db=await open();await new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put({blob,name,at:Date.now()},'handoff');t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+export async function takeHandoff(){const db=await open();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite'),s=t.objectStore('kv'),g=s.get('handoff');g.onsuccess=()=>{const v=g.result;s.delete('handoff');t.oncomplete=()=>res(v&&Date.now()-v.at<10*60e3?v:null)};g.onerror=()=>rej(g.error)})}

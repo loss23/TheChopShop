@@ -1,6 +1,6 @@
 // Delete helpers shared by the library, flips, beat maker and profile pages.
-import { toast, confirmDialog } from './core.js?v=20261130c';
-import { db, state, doc, deleteDoc } from './fb.js?v=20261130c';
+import { toast, confirmDialog } from './core.js?v=20261130l';
+import { db, state, doc, deleteDoc } from './fb.js?v=20261130l';
 
 const fail=(what,e)=>{console.error(e);toast(`Couldn’t delete ${what} (${e?.code||'error'})`)};
 
@@ -19,4 +19,10 @@ export async function deleteFlip(f,props=[],{force=false}={}){
 export async function deleteBeat(b,{force=false}={}){
   if(!force&&!await confirmDialog('Delete this beat?',`“${b.name}” will be removed from community beats.`))return false;
   try{await deleteDoc(doc(db,'beats',b.id));if(!force)toast('Beat deleted');return true}catch(e){fail('the beat',e);return false}
+}
+export async function deleteListing(l,{force=false}={}){
+  if(!force&&!await confirmDialog('Delete this listing?',`“${l.title}” and its preview will be removed from the market.`))return false;
+  try{await deleteDoc(doc(db,'listings',l.id))}catch(e){fail('the listing',e);return false}
+  for(let i=0;i<Math.min(6,+l.parts||1);i++){try{await deleteDoc(doc(db,'listingaudio',`${l.id}-${i}`))}catch{}}
+  if(!force)toast('Listing deleted');return true;
 }
