@@ -57,8 +57,20 @@
 <div class="acrow">
 <span class="aclabel">Auto-chop</span>
 <div class="seg" role="group" aria-label="Auto-chop mode">
-<button type="button" data-mode="transient" aria-pressed="true">Transients</button><button type="button" data-mode="grid" aria-pressed="false">Beat grid</button><button type="button" data-mode="equal" aria-pressed="false">Equal</button><button type="button" data-mode="silence" aria-pressed="false">Silence</button>
+<button type="button" data-mode="smart" aria-pressed="false">Smart ✦</button><button type="button" data-mode="transient" aria-pressed="true">Transients</button><button type="button" data-mode="grid" aria-pressed="false">Beat grid</button><button type="button" data-mode="equal" aria-pressed="false">Equal</button><button type="button" data-mode="silence" aria-pressed="false">Silence</button>
 </div>
+</div>
+<div class="acrow acset" data-for="smart" hidden>
+<div class="ctl"><label for="smWhat">Chop on</label><select id="smWhat"><option value="kick" selected>Kicks</option><option value="snare">Snares / claps</option><option value="hat">Hi-hats / cymbals</option><option value="any">Every hit</option><option value="match">Sounds like a pad I pick</option></select></div>
+<div class="ctl" id="smSensWrap"><label for="smSens">Sensitivity <span id="smSensV">60</span></label><input id="smSens" type="range" min="1" max="100" value="60"></div>
+<div class="ctl" id="smSimWrap" hidden><label for="smSim">How close a match <span id="smSimV">65%</span></label><input id="smSim" type="range" min="40" max="98" value="65"></div>
+<div class="ctl"><label for="smBeat">Lock to the beat</label><select id="smBeat"><option value="0">Off</option><option value="1">On beats</option><option value="0.5">On 1/8 notes</option><option value="0.25">On 1/16 notes</option><option value="4">Downbeats only</option></select></div>
+<div class="ctl"><label for="smEvery">Use</label><select id="smEvery"><option value="1">Every one</option><option value="2">Every 2nd</option><option value="4">Every 4th</option></select></div>
+<div class="ctl"><label for="smLen">Each chop runs</label><select id="smLen"><option value="next" selected>Until the next one</option><option value="any">Until the next hit of any kind</option><option value="fade">Until it fades out</option><option value="beat">1 beat</option><option value="bar">1 bar</option></select></div>
+<div class="ctl"><label for="smPick">Which ones</label><select id="smPick"><option value="cursor">In order from the cursor</option><option value="strong">The strongest</option></select></div>
+<div class="ctl"><label for="smMax">Max chops</label><select id="smMax"><option>4</option><option>8</option><option>12</option><option selected>16</option></select></div>
+<button class="btn alt sm" id="smRef" type="button" hidden>Use the selected pad as the sound</button>
+<p class="note">Listens across six frequency bands to tell kicks, snares and hats apart. To match any sound, like a vocal stab or one piano chord, drag across one example, then choose “Sounds like a pad I pick”. Triangles under the wave show every match it found.</p>
 </div>
 <div class="acrow acset" data-for="transient">
 <div class="ctl"><label for="sens">Sensitivity <span id="sensV">60</span></label><input id="sens" type="range" min="1" max="100" value="60"></div>
@@ -99,6 +111,7 @@
 <button class="btn ghost sm" id="cMidi" type="button">Connect MIDI</button>
 </div>
 <details class="wavehelp"><summary>How to chop</summary><ul class="note">
+<li><b>Smart ✦ auto-chop</b> finds every kick, snare or hi-hat, or every hit that sounds like a pad you pick (also: <b>Find more like this</b> in the pad editor). It can lock them to the beat.</li>
 <li><b>Drag across</b> the waveform to make a chop from exactly that region. <b>Double-click</b> drops a chop that runs to the next hit.</li>
 <li><b>Chop as you listen:</b> press <b>Space</b> to play from the cursor and hit <b>Enter</b> (or ✂, or an empty pad) every time you hear a spot you want. Each tap starts a pad and ends the one before.</li>
 <li>Drag the <b>handles</b> of the selected chop to trim it. You hear the spot as you drag, and it snaps to hits, the grid or zero crossings. <b>Shift-drag</b> inside a chop slides the whole thing.</li>

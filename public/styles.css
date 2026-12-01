@@ -953,3 +953,4 @@ details.wavehelp summary{cursor:pointer;font-weight:700;font-size:14px;color:var
 .islider{display:grid;gap:4px;margin:0;font-size:14px}.islider span{display:flex;justify-content:space-between;font-weight:700}.islider b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--yel)}
 .islider input{width:100%}
 @media (prefers-reduced-motion:reduce){.padgrid .pad.hit{animation:none}}
+.acset[data-for=smart] .note{flex-basis:100%}

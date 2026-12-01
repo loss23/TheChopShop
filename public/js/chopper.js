@@ -36,7 +36,7 @@ export async function loadFile(f) {
   stopAll(); $('#chopper').hidden = false; $('#fileInfo').textContent = 'Decoding…'; $('#acInfo').textContent = '';
   try { src = await ac().decodeAudioData(await f.arrayBuffer()); }
   catch { $('#fileInfo').textContent = 'Couldn’t decode that file. Try WAV or MP3.'; src = null; return; }
-  revBuf = null; hitCache = null;
+  revBuf = null; hitCache = null; bands = null; refFP = null; smartMarks = [];
   const L = src.length, C = src.numberOfChannels; mono = new Float32Array(L);
   for (let ch = 0; ch < C; ch++) { const d = src.getChannelData(ch); for (let i = 0; i < L; i++) mono[i] += d[i] / C; }
   drop.hidden = true; fileLabel = f.name;
@@ -60,15 +60,15 @@ function analyze() {
   for (let k = 0; k < n; k++) { let p = 0; const s = k * hop; for (let i = s; i < s + hop; i += 4) p = Math.max(p, Math.abs(mono[i])); loud[k] = p; lmax = Math.max(lmax, p); }
   for (let k = 0; k < n; k++) if (loud[k] < lmax * 0.02) nov[k] = 0;
 }
-function peaks(sens, minGap = 0.05) {
-  const n = nov.length, W = 25, delta = 0.32 * (1 - sens / 100) + 0.015, gap = Math.round(minGap / hopT), out = [];
+function peaks(sens, minGap = 0.05, cv = nov) {
+  const n = cv.length, W = 25, delta = 0.32 * (1 - sens / 100) + 0.015, gap = Math.round(minGap / hopT), out = [];
   let sum = 0; const avg = new Float32Array(n);
-  for (let k = 0; k < n; k++) { sum += nov[k]; if (k >= W) sum -= nov[k - W]; avg[k] = sum / Math.min(k + 1, W); }
+  for (let k = 0; k < n; k++) { sum += cv[k]; if (k >= W) sum -= cv[k - W]; avg[k] = sum / Math.min(k + 1, W); }
   let last = -1e9;
   for (let k = 1; k < n - 1; k++) {
-    if (nov[k] >= nov[k - 1] && nov[k] > nov[k + 1] && nov[k] > avg[k] + delta && nov[k] > 0.04) {
-      if (k - last < gap) { if (out.length && nov[k] > out[out.length - 1].s) { out[out.length - 1] = { t: k * hopT, s: nov[k] }; last = k; } continue; }
-      out.push({ t: k * hopT, s: nov[k] }); last = k;
+    if (cv[k] >= cv[k - 1] && cv[k] > cv[k + 1] && cv[k] > avg[k] + delta && cv[k] > 0.04) {
+      if (k - last < gap) { if (out.length && cv[k] > out[out.length - 1].s) { out[out.length - 1] = { t: k * hopT, s: cv[k] }; last = k; } continue; }
+      out.push({ t: k * hopT, s: cv[k] }); last = k;
     }
   }
   return out;
@@ -118,7 +118,8 @@ function setFromCuts(list) {
   sel = Math.max(0, chops.findIndex(x => x.o.keep)); render();
 }
 function autoChop() {
-  if (!src) return; const d = dur(); let list = [], info = '';
+  if (!src) return; if (autoMode === 'smart') { smartChop(); return; }
+  smartMarks = []; const d = dur(); let list = [], info = '';
   if (autoMode === 'transient') {
     const max = +$('#maxS').value, p = peaks(+$('#sens').value), cand = p.filter(x => x.t > 0.03 && x.t < d - 0.03);
     const lead = cand.length && level(0, cand[0].t - 0.004) < 0.003 ? cand[0] : null;
@@ -142,8 +143,179 @@ function autoChop() {
   setFromCuts(list);
   $('#acInfo').textContent = ' · ' + info + (chops.some(c => !c.o.keep) ? ' · silent chops left out of the kit' : '');
 }
+
+// ---------- Smart chop: band analysis, drum-type detection, sound matching, beat lock ----------
+let bands = null, refFP = null, refLabel = '', smartMarks = [];
+const MARKC = { kick: '#ff5a3d', snare: '#e8a628', hat: '#7fd1c7', any: '#fff7e8', match: '#fff7e8' };
+const CUT = [120, 400, 1500, 4000, 9000];   // 6 bands: sub/kick · body · mids · snap · hats · air
+function analyzeBands() {
+  if (bands) return bands;
+  const sr = src.sampleRate, hop = Math.max(64, Math.round(sr * 0.005)), n = Math.floor(mono.length / hop);
+  const a = CUT.map(f => 1 - Math.exp(-2 * Math.PI * f / sr)), s1 = new Float64Array(5), s2 = new Float64Array(5);
+  const E = Array.from({ length: 6 }, () => new Float32Array(n));
+  let i = 0;
+  for (let k = 0; k < n; k++) {
+    let e0 = 0, e1 = 0, e2 = 0, e3 = 0, e4 = 0, e5 = 0;
+    for (const end = i + hop; i < end; i++) {
+      const x = mono[i];
+      for (let j = 0; j < 5; j++) { s1[j] += a[j] * (x - s1[j]); s2[j] += a[j] * (s1[j] - s2[j]); }
+      const b0 = s2[0], b1 = s2[1] - s2[0], b2 = s2[2] - s2[1], b3 = s2[3] - s2[2], b4 = s2[4] - s2[3], b5 = x - s2[4];
+      e0 += b0 * b0; e1 += b1 * b1; e2 += b2 * b2; e3 += b3 * b3; e4 += b4 * b4; e5 += b5 * b5;
+    }
+    E[0][k] = e0; E[1][k] = e1; E[2][k] = e2; E[3][k] = e3; E[4][k] = e4; E[5][k] = e5;
+  }
+  // how sharply each band jumps up (onset strength per band); quiet bands are ignored
+  const R = E.map(e => {
+    let mx = 0; for (const v of e) if (v > mx) mx = v;
+    const gate = mx * 1e-4 + 1e-12, r = new Float32Array(n);
+    for (let k = 3; k < n; k++) { if (e[k] < gate) continue; r[k] = Math.max(0, Math.log((e[k] + gate) / ((e[k - 1] + e[k - 2] + e[k - 3]) / 3 + gate))); }
+    return r;
+  });
+  bands = { E, R, n, curves: {} };
+  return bands;
+}
+// each drum type = a weighted mix of band onsets, minus the bands that would mean it's something else
+const W = { all: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1]], kick: [[0, 1], [1, 0.7], [2, -0.45], [4, -0.3], [5, -0.2]], snare: [[2, 1], [3, 0.7], [1, 0.3], [0, -0.5]], hat: [[4, 1], [5, 1], [2, -0.5], [0, -0.4]] };
+function classCurve(c) {
+  const B = analyzeBands(); if (B.curves[c]) return B.curves[c];
+  const out = new Float32Array(B.n); let mx = 1e-9;
+  for (let k = 0; k < B.n; k++) { let v = 0; for (const [b, w] of W[c]) v += w * B.R[b][k]; out[k] = v > 0 ? v : 0; if (out[k] > mx) mx = out[k]; }
+  for (let k = 0; k < B.n; k++) out[k] /= mx;
+  return (B.curves[c] = out);
+}
+// second opinion: where did the hit's NEW energy land? (stops a snare's low body counting as a kick, or a hat as a snare)
+function verify(c, h, sens) {
+  const f = fingerprint(h.t), p = f.p, loose = (sens - 50) / 500;   // sensitivity 100 loosens every test by 0.1
+  if (c === 'kick') return p[0] + p[1] >= 0.5 - loose && p[4] + p[5] < 0.2 + loose && p[0] + 0.5 * p[1] >= p[2];   // low end, no noisy top
+  if (c === 'snare') return p[1] + p[2] + p[3] >= 0.18 - loose && p[4] + p[5] >= 0.15 - loose / 2 && p[0] < 0.35 + loose;   // body + noisy top
+  if (c === 'hat') return p[4] + p[5] >= 0.08 - loose / 4 || p[0] + p[1] > 0.5;   // hats under a kick still count
+  return true;
+}
+// attacks from both detectors: high-passed energy flux (great for drums) + all-band rise (catches mid/low sounds under noise)
+function onsets(sens, gap) {
+  const all = [...peaks(sens, gap), ...peaks(sens, gap, classCurve('all'))].sort((a, b) => a.t - b.t), out = [];
+  for (const h of all) { const l = out[out.length - 1]; if (l && h.t - l.t < 0.02) { if (h.s > l.s) out[out.length - 1] = { t: Math.min(l.t, h.t), s: h.s }; } else out.push(h); }
+  return out;
+}
+// a band's energy peaks a little after the attack (e.g. a kick's sub), so look back up to 90 ms for the real attack:
+// the nearest one that passes the drum check wins
+function classHits(c, sens) {
+  const gen = peaks(85, 0.02), out = [];
+  for (const h of peaks(Math.min(88, sens + 15), 0.06, classCurve(c))) {
+    const near = gen.filter(g => g.t >= h.t - 0.09 && g.t <= h.t + 0.02).sort((a, b) => Math.abs(a.t - h.t) - Math.abs(b.t - h.t));
+    const hit = near.find(g => verify(c, g, sens)) || (verify(c, h, sens) ? h : null);
+    if (hit && (!out.length || hit.t - out[out.length - 1].t > 0.03)) out.push({ t: hit.t, s: h.s });
+  }
+  return out;
+}
+// fingerprint = how the NEW energy at a hit spreads over the 6 bands, plus how fast it dies away
+function fingerprint(t) {
+  const { E, n } = analyzeBands(), k = clamp(Math.round(t / hopT), 0, n - 1), p = [0, 0, 0, 0, 0, 0]; let tot = 0, a = 0, b = 0;
+  for (let j = 0; j < 6; j++) {
+    let post = 0, pre = 0, np = 0; for (let q = k; q < Math.min(n, k + 10); q++) post += E[j][q]; for (let q = Math.max(0, k - 8); q < k - 1; q++) { pre += E[j][q]; np++; }
+    post /= 10; pre /= Math.max(1, np); p[j] = Math.max(post - pre, post * 0.05); tot += p[j];
+    for (let q = k; q < Math.min(n, k + 10); q++) a += E[j][q]; for (let q = k + 10; q < Math.min(n, k + 30); q++) b += E[j][q];
+  }
+  for (let j = 0; j < 6; j++) p[j] /= tot || 1;
+  return { p, d: a ? Math.min(1, b / (2 * a)) : 0 };
+}
+// half shape-overlap (loud bands), half log-shares (so a quiet band that's missing still counts, e.g. a snare's body vs a hat)
+function similarity(x, y) {
+  let bc = 0, lg = 0;
+  for (let j = 0; j < 6; j++) { bc += Math.sqrt(x.p[j] * y.p[j]); lg += Math.abs(Math.log10(x.p[j] + 0.02) - Math.log10(y.p[j] + 0.02)); }
+  return clamp(0.5 * (1 - Math.sqrt(Math.max(0, 1 - bc))) + 0.5 * Math.max(0, 1 - lg / 6 / 0.6) - 0.1 * Math.abs(x.d - y.d), 0, 1);
+}
+function useAsRef(i) {
+  const c = chops[i]; if (!c) return false;
+  const all = onsets(85, 0.02), atStart = all.filter(g => Math.abs(g.t - c.s) <= 0.04).sort((a, b) => Math.abs(a.t - c.s) - Math.abs(b.t - c.s))[0];
+  const gen = atStart;   // the hit the pad starts on (or the pad's start itself)
+  refFP = fingerprint(gen ? gen.t : c.s); refFP.len = c.e - c.s; refLabel = `pad ${i + 1}`; return true;
+}
+function beatLock(list, div) {
+  const bpm = +$('#gBpm').value; if (!(bpm >= 50 && bpm <= 220) || !list.length) return null;
+  const beat = 60 / bpm, base = beat * Math.min(div, 1), step = beat * div;
+  let cx = 0, cy = 0; for (const h of list) { const ph = 2 * Math.PI * (h.t % base) / base; cx += h.s * Math.cos(ph); cy += h.s * Math.sin(ph); }
+  let off = Math.atan2(cy, cx) / (2 * Math.PI) * base; if (off < 0) off += base;
+  const tol = Math.max(0.02, Math.min(base, step) * 0.12), near = (t, o, st) => { const sl = Math.round((t - o) / st); return Math.abs(t - o - sl * st) <= tol ? sl : null; };
+  if (div > 1) {   // bars: pick which beat is the downbeat (the one with the most weight on it)
+    let best = off, bw = -1;
+    for (let k = 0; k < div; k++) { const o = off + k * base; let w = 0; for (const h of list) if (near(h.t, o, step) !== null) w += h.s; if (w > bw * 1.08 || (w > bw * 0.92 && near(list[0].t, o, step) !== null)) { bw = Math.max(bw, w); best = o; } }
+    off = best;
+  }
+  const slots = new Map();
+  for (const h of list) { const sl = near(h.t, off, step); if (sl === null) continue; const cur = slots.get(sl); if (!cur || h.s > cur.s) slots.set(sl, h); }
+  return [...slots.values()].sort((a, b) => a.t - b.t);
+}
+function fadeEnd(t) {
+  const { E, n } = analyzeBands(), k0 = clamp(Math.round(t / hopT), 0, n - 1), tot = k => E[0][k] + E[1][k] + E[2][k] + E[3][k] + E[4][k] + E[5][k];
+  let pk = 0, k = k0; for (; k < Math.min(n, k0 + 12); k++) pk = Math.max(pk, tot(k));
+  for (; k < Math.min(n, k0 + Math.round(3 / hopT)); k++) if (tot(k) < pk * 1e-3) break;
+  return Math.max(t + 0.03, k * hopT);
+}
+const NAMES = { any: ['hit', 'hits'], kick: ['kick', 'kicks'], snare: ['snare', 'snares'], hat: ['hi-hat', 'hi-hats'], match: ['match', 'matches'] };
+function smartUI() {
+  const what = $('#smWhat').value;
+  $('#smSimWrap').hidden = what !== 'match'; $('#smSensWrap').hidden = what === 'match'; $('#smRef').hidden = what !== 'match';
+  if (what === 'match' && !refFP && chops[sel]) useAsRef(sel);
+  $('#smRef').textContent = chops[sel] ? `Use pad ${sel + 1} as the sound` : 'Use the selected pad as the sound';
+  if (src && what !== 'match') {   // show how many of each drum the file has at this sensitivity
+    const sens = +$('#smSens').value;
+    for (const o of $('#smWhat').options) if (W[o.value]) o.textContent = o.textContent.replace(/ \(\d+\)$/, '') + ` (${classHits(o.value, sens).length})`;
+  }
+}
+function smartChop() {
+  analyzeBands();
+  const what = $('#smWhat').value, sens = +$('#smSens').value, max = +$('#smMax').value, every = +$('#smEvery').value, lock = +$('#smBeat').value, lenM = $('#smLen').value, note = [];
+  let pool;
+  if (what === 'match') {
+    if (!refFP) { smartMarks = []; render(); $('#acInfo').textContent = ' · Select a pad holding just the sound you want (drag across one hit), then press “Use pad as the sound”.'; return; }
+    const th = +$('#smSim').value / 100;
+    const cand = onsets(90, 0.04).map(h => ({ t: h.t, s: h.s, m: similarity(fingerprint(h.t), refFP) }));
+    // skip bumps in the tail of a matching sound that's still ringing (scaled to the length of the pad you picked)
+    const ring = clamp(refFP.len * 0.6, 0.1, 0.25);
+    pool = cand.filter((h, i) => h.m >= th && !cand.some((g, j) => j < i && h.t - g.t < ring && g.m >= th - 0.05)).map(h => ({ t: h.t, s: h.m }));
+    note.push(`${pool.length} hits sound like ${refLabel}`);
+  } else {
+    pool = what === 'any' ? peaks(sens) : classHits(what, sens);
+    note.push(`${pool.length} ${NAMES[what][pool.length === 1 ? 0 : 1]} found`);
+  }
+  const all = pool;
+  if (lock) {
+    const l = beatLock(pool, lock);
+    if (!l) note.push('enter a BPM in Beat grid to lock to the beat');
+    else { pool = l; note.push(`${pool.length} on the ${{ 1: 'beat', 0.5: '1/8 grid', 0.25: '1/16 grid', 4: 'downbeat' }[lock]} at ${$('#gBpm').value} BPM`); }
+  }
+  const seq = pool.filter((h, i) => i % every === 0);
+  let chosen = $('#smPick').value === 'strong' ? [...seq].sort((a, b) => b.s - a.s).slice(0, max).sort((a, b) => a.t - b.t)
+    : (seq.filter(h => h.t >= cursor - 0.01).length ? seq.filter(h => h.t >= cursor - 0.01) : seq).slice(0, max);
+  const bpm = +$('#gBpm').value, beat = bpm >= 50 ? 60 / bpm : 0.5, anyHits = hits();
+  const items = chosen.map(h => {
+    const s = zeroSnap(Math.max(0, h.t - 0.004)); let e;
+    if (lenM === 'beat') e = s + beat; else if (lenM === 'bar') e = s + beat * 4; else if (lenM === 'fade') e = fadeEnd(h.t);
+    else if (lenM === 'any') { const nx = anyHits.find(x => x.t > h.t + 0.03); e = nx ? nx.t - 0.004 : s + beat; }
+    else { const nx = seq.find(x => x.t > h.t + 0.03); e = nx ? nx.t - 0.004 : Math.min(dur(), s + beat * every); }
+    return { s, e: zeroSnap(clamp(e, s + 0.02, dur())) };
+  });
+  const used = new Set(chosen);
+  smartMarks = all.map(h => ({ t: h.t, c: what, used: used.has(h) || chosen.some(c => Math.abs(c.t - h.t) < 0.002) }));
+  if (!items.length) { render(); $('#acInfo').textContent = ' · ' + note.join(' · ') + ' · nothing to chop. Try a higher sensitivity' + (lock ? ' or turn off Lock to the beat' : '') + '.'; return; }
+  pushUndo();
+  chops = items.map(x => ({ s: x.s, e: x.e, o: defOpts() })); sel = 0; render();
+  if (chosen.length < seq.length) note.push(`chopped ${chosen.length}${$('#smPick').value === 'strong' ? ' strongest' : cursor > 0.01 ? ' from the cursor' : ''}`);
+  $('#acInfo').textContent = ' · ' + note.join(' · ');
+}
+['smWhat', 'smSens', 'smSim', 'smMax', 'smEvery', 'smBeat', 'smLen', 'smPick'].forEach(id => {
+  const el = $('#' + id);
+  el.addEventListener(el.type === 'range' ? 'input' : 'change', () => {
+    if (id === 'smSens') $('#smSensV').textContent = el.value; if (id === 'smSim') $('#smSimV').textContent = el.value + '%';
+    if (id === 'smWhat' || id === 'smSens') smartUI();
+    el.type === 'range' ? autoSoon() : autoChop();
+  });
+});
+$('#smRef').addEventListener('click', () => { if (!useAsRef(sel)) { toast('Select or make a pad with the sound first'); return; } toast(`Listening for sounds like ${refLabel}`); smartUI(); autoChop(); });
 document.querySelectorAll('.seg [data-mode]').forEach(b => b.addEventListener('click', () => {
   autoMode = b.dataset.mode;
+  if (autoMode === 'smart') smartUI();
   document.querySelectorAll('.seg [data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   document.querySelectorAll('.acset').forEach(s => { s.hidden = s.dataset.for !== autoMode; });
   autoChop();
@@ -283,7 +455,7 @@ let base = null, baseKey = '', ovBase = null, hover = null, hoverX = -1, raf = 0
 const tx = t => (t - view[0]) / (view[1] - view[0]) * wv.clientWidth;
 const xt = x => view[0] + x / wv.clientWidth * (view[1] - view[0]);
 function drawBase(W, H) {
-  const key = [W, H, view[0], view[1], JSON.stringify(chops), sel, hover && `${hover.i}${hover.edge}`, snapMode(), $('#gBpm').value, $('#cGrid').value].join('|');
+  const key = [W, H, view[0], view[1], JSON.stringify(chops), sel, hover && `${hover.i}${hover.edge}`, snapMode(), $('#gBpm').value, $('#cGrid').value, autoMode, smartMarks.length].join('|');
   if (base && baseKey === key) return base; baseKey = key;
   const dpr = devicePixelRatio || 1; base = base || document.createElement('canvas'); base.width = W * dpr; base.height = H * dpr;
   const g = base.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -310,6 +482,11 @@ function drawBase(W, H) {
     g.fillRect(x, mid - hi * mid * 0.92, 1, Math.max(1, (hi - lo) * mid * 0.92));
   }
   // edges: every chop's start; the selected chop gets two handles
+  if (autoMode === 'smart') for (const m of smartMarks) {   // what Smart chop found: kick / snare / hat / match
+    const x = tx(m.t); if (x < -6 || x > W + 6) continue;
+    g.fillStyle = MARKC[m.c] || '#fff7e8'; g.globalAlpha = m.used ? 1 : 0.45;
+    g.beginPath(); g.moveTo(x, WH - 12); g.lineTo(x - 5, WH - 2); g.lineTo(x + 5, WH - 2); g.fill(); g.globalAlpha = 1;
+  }
   g.font = '20px VT323, monospace';
   chops.forEach((c, i) => {
     const x = tx(c.s); if (x < -40 || x > W + 4) return;
@@ -502,7 +679,7 @@ function renderInspector(numbersOnly = false) {
   box.dataset.sel = String(sel);
   const o = c.o, kept = chops.filter(x => x.o.keep).length;
   box.innerHTML = `<div class="itop"><h3><span class="pswatch" style="background:${PADC[sel % 8]}"></span>Pad ${sel + 1} <span class="note">key ${KEYS[sel].toUpperCase()} · ${kept} of ${chops.length} pads go in the kit</span></h3>
-    <div class="row"><button class="btn sm" type="button" data-ia="play">▶ Play</button><button class="btn alt sm" type="button" data-ia="fit">Zoom to chop</button><button class="btn alt sm" type="button" data-ia="dup">Duplicate</button><button class="btn alt sm" type="button" data-ia="split">Split at hit</button><button class="btn alt sm danger" type="button" data-ia="del">Delete</button></div></div>
+    <div class="row"><button class="btn sm" type="button" data-ia="play">▶ Play</button><button class="btn alt sm" type="button" data-ia="fit">Zoom to chop</button><button class="btn alt sm" type="button" data-ia="dup">Duplicate</button><button class="btn alt sm" type="button" data-ia="split">Split at hit</button><button class="btn alt sm" type="button" data-ia="like" title="Smart chop: find every hit that sounds like this pad">Find more like this</button><button class="btn alt sm danger" type="button" data-ia="del">Delete</button></div></div>
     <div class="itimes">
       <label>Start <input id="iS" type="number" step="0.001" min="0" value="${c.s.toFixed(3)}"></label><span class="nudge"><button class="btn alt sm" type="button" data-ia="s-" title="5 ms earlier">−</button><button class="btn alt sm" type="button" data-ia="s+" title="5 ms later">+</button></span>
       <label>End <input id="iE" type="number" step="0.001" min="0" value="${c.e.toFixed(3)}"></label><span class="nudge"><button class="btn alt sm" type="button" data-ia="e-" title="5 ms earlier">−</button><button class="btn alt sm" type="button" data-ia="e+" title="5 ms later">+</button></span>
@@ -530,6 +707,7 @@ box.addEventListener('click', e => {
     case 's-': nudge(sel, 's', -5); break; case 's+': nudge(sel, 's', 5); break;
     case 'e-': nudge(sel, 'e', -5); break; case 'e+': nudge(sel, 'e', 5); break;
     case 'all': pushUndo(); chops.forEach(x => { x.o = { ...c.o, keep: x.o.keep }; }); render(); toast('Settings copied to every pad'); break;
+    case 'like': useAsRef(sel); document.querySelector('.seg [data-mode=smart]').click(); $('#smWhat').value = 'match'; smartUI(); autoChop(); break;
     case 'reset': pushUndo(); c.o = { ...defOpts(), keep: c.o.keep }; render(); break;
   }
 });

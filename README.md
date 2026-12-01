@@ -169,6 +169,14 @@ Drop a file into the Library. The chopper decodes it in the browser, analyses it
 - **Equal:** splits the file into equal lengths.
 - **Silence:** splits wherever the sound drops below a set level.
 
+**Smart ✦ auto-chop** chops on one specific sound:
+- **Kicks, snares/claps or hi-hats/cymbals:** it splits the audio into six frequency bands and checks where each hit's new energy lands. That tells a kick's low end from a snare's body-plus-noise and a hat's sizzle, even when they hit at the same time. The menu shows how many of each it found.
+- **Sounds like a pad I pick:** drag across one example of any sound (a vocal stab, a chord, a horn hit), then press "Find more like this" in the pad editor. Every hit with the same sound fingerprint gets chopped, with a "How close a match" slider. Tails of a sound that's still ringing are ignored.
+- **Lock to the beat:** keep only hits on beats, 1/8 or 1/16 notes, or downbeats, at the detected BPM.
+- **Use every one, 2nd or 4th**, starting **from the cursor** or taking **the strongest**.
+- **Each chop runs** until the next one, until the next hit of any kind (clean one-shots), until it fades out, 1 beat, or 1 bar.
+- Triangles under the waveform show every hit it found. Solid ones were used.
+
 Auto-chop is just a starting point. Each pad is a free chop with its own start and end, so chops can overlap or leave gaps, like on an MPC.
 
 **Making chops:**
