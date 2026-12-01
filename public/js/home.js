@@ -1,6 +1,6 @@
 // Home hero: a sliced waveform whose 8 slices are playable drum pads (click, tap or keys 1–8).
-import { $ } from './core.js?v=20261130l';
-import './profiles.js?v=20261130l';
+import { $ } from './core.js?v=20261130m';
+import './profiles.js?v=20261130m';
 
 const hs=$('#heroSvg');
 const SOUNDS=['Kick','Hat','Snare','Hat','Kick','Clap','O-hat','Rim'];

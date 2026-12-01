@@ -617,3 +617,15 @@ nav.top a.l{flex:none}
 [hidden]{display:none!important}
 .lbpm{background:rgba(20,10,4,.6);padding:2px 8px;border-radius:6px;text-shadow:none}
 .marketbar .chk{white-space:nowrap;align-items:center}
+
+/* Discogs crate */
+.dgfilter.off{opacity:.45}
+.dgfilter.off select{pointer-events:none}
+.dgtoken{flex-basis:100%;border-top:1.5px dashed var(--line,rgba(42,26,16,.25));padding-top:8px}
+.dgtoken summary{cursor:pointer;font-weight:700;font-size:14px}
+.dgtoken .row{gap:8px;margin-top:6px}
+.dgtoken input{flex:1;min-width:200px}
+.credits{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
+.credits div{border-top:1.5px solid var(--ink);padding-top:6px}
+.credits dt{font:16px VT323,monospace;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
+.credits dd{margin:0;font-weight:600;font-size:14px}

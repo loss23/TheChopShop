@@ -221,7 +221,10 @@ Props on flips now record when they were given. Props given before this update o
 `crate.html` lets you thumb through a 3D crate of records. While a dig loads, the sleeves riffle forward. You flip through with the scroll wheel, dragging, the arrow keys or the buttons, and click the front record to pull it out.
 
 **Crates:**
-- **Records:** random official releases from **MusicBrainz**, filtered by genre, decade, region, format and keyword. Covers come from the **Cover Art Archive**.
+- **Records:** random releases from **Discogs**, filtered by genre or style, decade, region, format and keyword.
+  - Discogs only allows search for signed-in users, so filtered digging needs a free **personal token** (discogs.com/settings/developers → Generate new token). Each user pastes theirs into the "Discogs token" box on the page. It's checked with Discogs, then kept in that browser's local storage only.
+  - Without a token the crate does a **lucky dig**: 8 completely random Discogs releases, with the filters greyed out.
+  - Optional: put a site-wide token in `public/crate-config.js` (`discogsToken`). Anyone can read it there, and every visitor's searches count against its 60-requests-a-minute limit, so per-user tokens are better.
 - **Public-domain 78s:** recordings old enough to be public domain in the US, from the **Internet Archive's Great 78 Project**. The cut-off moves forward automatically every January 1.
 - **Chop Shop kits:** the community's kits.
 - **My crate:** records you've saved. These are stored in the `digs` collection and are private to you.
@@ -229,19 +232,20 @@ Props on flips now record when they were given. Props given before this update o
 **Cleared samples only:** this toggle hides commercial records and shows only public-domain 78s and kits marked original, royalty-free or cleared.
 
 **Per record:**
-- **Details:** year, country, format, label and catalogue number, tags, and listen links (YouTube, Discogs, WhoSampled, Spotify).
+- **Details:** year, country, format, label and catalogue number, styles, listen links (YouTube, WhoSampled, Spotify), the release's **YouTube videos** from Discogs (play inline), copies for sale on the Discogs marketplace with the lowest price, and have/want counts.
 - **Tracklist:** each track has a ▶ button that plays a **30-second Deezer preview**. **Tempo and key** are estimated from that preview in the browser, falling back to Deezer's tempo figure.
-- **Artist:** type, region, active years and tags from MusicBrainz, plus a short **Wikipedia** summary.
+- **Artist:** the Discogs profile, members and links, or a short **Wikipedia** summary when Discogs has no profile.
 - **Clearance:**
   - a public-domain check by year;
   - the likely current owner of the label's catalog, matched against the Find owners directory;
-  - credited songwriters and publishers when MusicBrainz has them;
+  - the release's **℗ and © lines, publishers and licensors** from Discogs credits, matched against the directory to suggest the current owner;
+  - credited songwriters from Discogs;
   - one click to Find owners, Songview or The MLC.
 - **Public-domain 78s:** these play on the page. **Find tempo & key** analyses the actual audio, and **Chop it** sends the record straight into the Library chopper. If the Internet Archive doesn't let the page read a file, use Download MP3 instead.
 
 **Optional:** put a YouTube Data API key in `public/crate-config.js` to play the top YouTube result for a record inline. Restrict the key to your domain. The free quota allows about 100 searches a day.
 
-The dig page talks directly to public APIs (MusicBrainz, Cover Art Archive, Internet Archive, Deezer, Wikidata and Wikipedia) and needs no keys. MusicBrainz asks for no more than one request per second, and the page keeps to that.
+The dig page talks directly to public APIs (Discogs, Internet Archive, Deezer and Wikipedia). Requests to Discogs go one at a time, spaced to stay inside its limits (60 a minute with a token, 25 without). Records saved to My crate before the switch to Discogs still open, with basic details.
 
 ## Beat market
 

@@ -110,7 +110,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && id.matches('^' + request.auth.uid + '_.*')
         && str(request.resource.data.key, 200)
-        && request.resource.data.src in ['mb', 'pd', 'kit']
+        && request.resource.data.src in ['dg', 'mb', 'pd', 'kit']
         && str(request.resource.data.rights, 20)
         && request.resource.data.rec is map
         && request.resource.data.at == request.time;
