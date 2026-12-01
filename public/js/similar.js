@@ -1,11 +1,12 @@
 // Find similar sounds: fingerprint an uploaded sample (or one of its hits) and rank the shared library's chops,
 // or the user's own folder of sounds, by how close they sound.
-import { $, esc, toast, download } from './core.js?v=20261201j';
-import { db, fbOk, collection, query, orderBy, limit, getDocs } from './fb.js?v=20261201j';
-import { ac, getChop, wav, playBuf } from './audio.js?v=20261201j';
-import { putHandoff, takeHandoff } from './handoff.js?v=20261201j';
-import { handleOf } from './profiles.js?v=20261201j';
-import { FV, fingerprint, monoOf, monoOfPCM, describe, compare, PRESETS, hitsOf, slice, SR_F } from './simfeat.js?v=20261201j';
+import { $, esc, toast, download } from './core.js?v=20261201k';
+import { db, fbOk, collection, query, orderBy, limit, getDocs } from './fb.js?v=20261201k';
+import { ac, getChop, wav, playBuf } from './audio.js?v=20261201k';
+import { putHandoff, takeHandoff } from './handoff.js?v=20261201k';
+import { handleOf } from './profiles.js?v=20261201k';
+import { starterKits, starterChop, pcmOf } from './starterkits.js?v=20261201k';
+import { FV, fingerprint, monoOf, monoOfPCM, describe, compare, PRESETS, hitsOf, slice, SR_F } from './simfeat.js?v=20261201k';
 
 const SCAN_CAP = 240;   // older library chops (no stored fingerprint) analysed per search; the rest next time
 const AUDIO_RE = /\.(wav|mp3|aif|aiff|flac|m4a|ogg|opus|aac)$/i;
@@ -49,7 +50,7 @@ async function loadQuery(blob, name) {
   $('#qName').textContent = name.slice(0, 60);
   $('#qMeta').textContent = metaLine(Q.f) + (Q.buf.duration > 30 ? ' · first 30 s used' : '');
   renderParts(); drawQuery(); updateGo();
-  if (srcMode === 'lib' && fbOk) search();
+  if (srcMode === 'lib') search();
   else if (srcMode === 'mine' && mineItems.length) search();
 }
 function renderParts() {
@@ -84,9 +85,9 @@ document.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click',
   document.querySelectorAll('[data-src]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   $('#libBox').hidden = srcMode !== 'lib'; $('#mineBox').hidden = srcMode !== 'mine';
   updateGo(); lastRes = []; renderResults();
-  if (Q && (srcMode === 'lib' ? fbOk : mineItems.length)) search();
+  if (Q && (srcMode === 'lib' || mineItems.length)) search();
 }));
-if (!fbOk) $('#libNote').textContent = 'The shared library isn’t connected on this copy of the site. Search your own sounds instead.';
+if (!fbOk) $('#libNote').textContent = 'Shared kits aren’t connected on this copy of the site, so this searches the Chop Shop starter kits.';
 $('#mineFolder').addEventListener('click', () => $('#mineDir').click());
 $('#mineFiles').addEventListener('click', () => $('#mineList').click());
 ['mineDir', 'mineList'].forEach(id => $('#' + id).addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; loadMine(fs); }));
@@ -110,8 +111,10 @@ async function loadMine(files) {
 async function loadLib() {
   await cacheReady;
   if (!libItems) {
-    const snap = await getDocs(query(collection(db, 'packs'), orderBy('at', 'desc'), limit(300)));
     libItems = [];
+    // Chop Shop starter kits: fingerprints ship in kits.json (computed on the fly if missing)
+    try { (await starterKits()).forEach(k => k.chops.forEach((c, i) => libItems.push({ type: 'starter', id: `${k.id}/${i}`, kitId: k.id, idx: i, kit: k.name, pad: i + 1, name: c.name, d: c.d, f: Array.isArray(c.f) && c.f[0] === FV ? c.f : null }))); } catch (e) { console.warn('Starter kits unavailable', e); }
+    const snap = fbOk ? await getDocs(query(collection(db, 'packs'), orderBy('at', 'desc'), limit(300))) : { docs: [] };
     snap.docs.forEach(d => { const p = d.data(); (Array.isArray(p.chops) ? p.chops.slice(0, 16) : []).forEach((c, i) => libItems.push({ type: 'lib', id: c.id, kitId: d.id, kit: p.name || 'Untitled kit', pad: i + 1, by: p.by, byName: p.byName, rights: p.rights, d: c.d, f: Array.isArray(c.f) && c.f[0] === FV ? c.f : null })); });
   }
   for (const it of libItems) if (!it.f && cache[it.id]) it.f = cache[it.id];
@@ -119,7 +122,7 @@ async function loadLib() {
   if (missing.length) {
     let done = 0;
     const work = async () => { for (let it; (it = missing.shift());) {
-      try { const c = await getChop(it.id); it.f = fingerprint(monoOfPCM(c.pcm, c.sr)); cache[it.id] = it.f; cacheDirty = true; }
+      try { if (it.type === 'starter') { it.f = fingerprint(monoOf(await starterChop(it.kitId, it.idx))); } else { const c = await getChop(it.id); it.f = fingerprint(monoOfPCM(c.pcm, c.sr)); } cache[it.id] = it.f; cacheDirty = true; }
       catch { it.f = false; }
       done++; progress(done / (done + missing.length), `Listening to library sounds ${done} of ${done + missing.length}…`);
     } };
@@ -127,7 +130,7 @@ async function loadLib() {
     saveCache();
   }
   const left = libItems.filter(it => it.f === null).length;
-  $('#libNote').textContent = `${libItems.filter(it => it.f).length} chops from ${new Set(libItems.map(i => i.kitId)).size} kits` + (left ? ` · ${left} more to listen to, press Find similar again to include them` : '');
+  $('#libNote').textContent = `${libItems.filter(it => it.f).length} chops from ${new Set(libItems.map(i => i.kitId)).size} kits, including the royalty-free starter kits` + (left ? ` · ${left} more to listen to, press Find similar again to include them` : '');
 }
 
 // ---------- ranking ----------
@@ -135,14 +138,13 @@ document.querySelectorAll('#mode [data-m]').forEach(b => b.addEventListener('cli
 $('#anyKey').addEventListener('change', rerank);
 $('#fKind').addEventListener('change', rerank);
 $('#go').addEventListener('click', search);
-function updateGo() { $('#go').disabled = !Q || (srcMode === 'lib' ? !fbOk : !mineItems.length); $('#goNote').textContent = !Q ? 'Load a sample first.' : srcMode === 'mine' && !mineItems.length ? 'Choose a folder or files to search.' : ''; }
+function updateGo() { $('#go').disabled = !Q || (srcMode === 'lib' ? false : !mineItems.length); $('#goNote').textContent = !Q ? 'Load a sample first.' : srcMode === 'mine' && !mineItems.length ? 'Choose a folder or files to search.' : ''; }
 let busy = false;
 function setBusy(on) { busy = on; $('#prog').hidden = !on; $('#go').disabled = on || !Q; if (!on) $('#goNote').textContent = ''; }
 function progress(p, msg) { $('#prog i').style.width = (p * 100).toFixed(1) + '%'; $('#goNote').textContent = msg; }
 async function search() {
   if (!Q || busy) return;
   if (srcMode === 'lib') {
-    if (!fbOk) return;
     setBusy(true); progress(0, 'Loading the library…');
     try { await loadLib(); } catch (e) { console.error(e); setBusy(false); $('#goNote').textContent = 'Couldn’t load the library right now.'; return; }
     setBusy(false);
@@ -175,9 +177,11 @@ function renderResults() {
   $('#resNote').textContent = `Top ${lastRes.length} of ${POOL().length} · ${{ overall: 'overall sound', tone: 'tone & character', harmony: 'notes & key', groove: 'groove' }[mode]}`;
   box.innerHTML = lastRes.map((r, i) => {
     const it = r.it, d = r.d, pct = Math.round(r.score * 100);
-    const title = it.type === 'lib' ? `${esc(it.kit)} <span class="note">· pad ${it.pad}</span>` : esc(it.name.split('/').pop());
-    const sub = it.type === 'lib' ? `by ${esc(handleOf(it.by, it.byName || 'someone'))}` : esc(it.name.includes('/') ? it.name.slice(0, it.name.lastIndexOf('/')) : 'your files');
-    const acts = it.type === 'lib'
+    const title = it.type === 'lib' ? `${esc(it.kit)} <span class="note">· pad ${it.pad}</span>` : it.type === 'starter' ? `${esc(it.name)} <span class="note">· ${esc(it.kit)}</span>` : esc(it.name.split('/').pop());
+    const sub = it.type === 'starter' ? 'Chop Shop starter kit · <span class="pill ok">Royalty-free</span>' : it.type === 'lib' ? `by ${esc(handleOf(it.by, it.byName || 'someone'))}` : esc(it.name.includes('/') ? it.name.slice(0, it.name.lastIndexOf('/')) : 'your files');
+    const acts = it.type === 'starter'
+      ? `<a class="btn alt sm" href="library.html#starter">Open kit</a><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(it.kitId)}">Make a beat</a><button class="btn ghost sm" type="button" data-dl="${i}">↓ WAV</button>`
+      : it.type === 'lib'
       ? `<a class="btn alt sm" href="library.html?q=${encodeURIComponent(it.kit)}#browse">Open kit</a><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(it.kitId)}">Make a beat</a><button class="btn ghost sm" type="button" data-dl="${i}">↓ WAV</button>`
       : `<button class="btn alt sm" type="button" data-chop="${i}">Chop it</button>`;
     return `<article class="simcard" style="--m:${pct}%">
@@ -190,18 +194,19 @@ function renderResults() {
     </article>`;
   }).join('');
 }
-async function bufOf(it) { return it.type === 'lib' ? (await getChop(it.id)).buf : decodeFile(it.file); }
+async function bufOf(it) { return it.type === 'starter' ? starterChop(it.kitId, it.idx) : it.type === 'lib' ? (await getChop(it.id)).buf : decodeFile(it.file); }
+const wavOf = async it => { if (it.type === 'starter') { const b = await starterChop(it.kitId, it.idx); return new Blob([wav(pcmOf(b), b.sampleRate)], { type: 'audio/wav' }); } const c = await getChop(it.id); return new Blob([wav(c.pcm, c.sr)], { type: 'audio/wav' }); };
 $('#results').addEventListener('click', async e => {
   const b = e.target.closest('[data-play],[data-dl],[data-chop],[data-more]'); if (!b) return;
   const r = lastRes[+(b.dataset.play ?? b.dataset.dl ?? b.dataset.chop ?? b.dataset.more)]; if (!r) return;
   const it = r.it;
   try {
     if (b.dataset.play) { const buf = await bufOf(it); play(buf, 0, Math.min(buf.duration, 12)); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
-    if (b.dataset.dl) { const c = await getChop(it.id); download(new Blob([wav(c.pcm, c.sr)], { type: 'audio/wav' }), `${it.kit.replace(/[^\w\- ]+/g, '').slice(0, 40) || 'chop'} pad ${it.pad}.wav`); }
+    if (b.dataset.dl) download(await wavOf(it), `${(it.type === 'starter' ? `${it.kit} ${it.name}` : `${it.kit} pad ${it.pad}`).replace(/[^\w\- ]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'chop'}.wav`);
     if (b.dataset.chop) { await putHandoff(it.file, it.name.split('/').pop()); location.href = 'library.html?from=crate'; }
     if (b.dataset.more) {
-      const blob = it.type === 'lib' ? await getChop(it.id).then(c => new Blob([wav(c.pcm, c.sr)], { type: 'audio/wav' })) : it.file;
-      await loadQuery(blob, it.type === 'lib' ? `${it.kit} pad ${it.pad}` : it.name.split('/').pop());
+      const blob = it.type === 'mine' ? it.file : await wavOf(it);
+      await loadQuery(blob, it.type === 'starter' ? `${it.name} (${it.kit})` : it.type === 'lib' ? `${it.kit} pad ${it.pad}` : it.name.split('/').pop());
       scrollTo({ top: 0, behavior: 'smooth' });
     }
   } catch (err) { console.error(err); toast('That sound couldn’t load'); }

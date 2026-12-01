@@ -1034,3 +1034,9 @@ details.wavehelp summary{cursor:pointer;font-weight:700;font-size:14px;color:var
 .dkit b{font-size:14px;color:var(--cream)}.dkit span{font-size:12px;opacity:.75;max-width:180px}.dkit em{font-style:normal;font-size:11px;color:var(--yel)}
 .dkit:hover{border-color:var(--dtext)}.dkit[aria-pressed="true"]{background:var(--yel);border-color:var(--yel);color:#2a190e}.dkit[aria-pressed="true"] b{color:#2a190e}.dkit[aria-pressed="true"] em{color:#2a190e}
 @media (max-width:620px){.dkitbar{flex-direction:column;align-items:stretch}}
+
+/* starter chop kits */
+.spads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.spads .pad{min-height:58px;padding:6px 7px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;color:#2a190e}
+.spads .pad b{font-size:14px;line-height:1}.spads .pad small{font-size:11px;line-height:1.15;font-weight:700;opacity:.85;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pack.starter{border-color:color-mix(in srgb,var(--yel) 40%,var(--dline))}

@@ -1,7 +1,7 @@
 // Your crates: things you saved (kits, flips, beats, beats for sale) grouped by crate, plus records from crate digging.
-import { $, esc, toast, ms } from './core.js?v=20261201j';
-import { db, fbOk, state, onUser, signIn, collection, doc, deleteDoc, updateDoc, onSnapshot, query, where } from './fb.js?v=20261201j';
-import { onSocial, saves, crateNames, TYPE_NAME } from './social.js?v=20261201j';
+import { $, esc, toast, ms } from './core.js?v=20261201k';
+import { db, fbOk, state, onUser, signIn, collection, doc, deleteDoc, updateDoc, onSnapshot, query, where } from './fb.js?v=20261201k';
+import { onSocial, saves, crateNames, TYPE_NAME } from './social.js?v=20261201k';
 
 const box = $('#saved');
 let digs = [], tab = null, unsub = null;

@@ -1,11 +1,11 @@
 // Comment threads on kits and beats.
-import { notify as sendNotif } from './notify.js?v=20261201j';
-import { myName } from './social.js?v=20261201j';
+import { notify as sendNotif } from './notify.js?v=20261201k';
+import { myName } from './social.js?v=20261201k';
 // Hosts render commentBtn(type,id,owner) next to an item and threadHTML(type,id,owner) inside it,
 // and re-render on onComments(). Open threads and unsent drafts survive re-renders.
-import { esc, toast, ms, confirmDialog } from './core.js?v=20261201j';
-import { db, fbOk, state, onUser, signIn, collection, doc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201j';
-import { byline, ensureProfile } from './profiles.js?v=20261201j';
+import { esc, toast, ms, confirmDialog } from './core.js?v=20261201k';
+import { db, fbOk, state, onUser, signIn, collection, doc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201k';
+import { byline, ensureProfile } from './profiles.js?v=20261201k';
 
 export let comments=[];let loaded=false;const subs=new Set();
 export const onComments=cb=>{subs.add(cb);if(loaded)cb()};

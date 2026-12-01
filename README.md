@@ -38,6 +38,7 @@ public/
   js/chopper.js       the sample chopper: free chops, pads, per-pad sound, MIDI, export
   js/socials.js       social links: platforms, parsing pasted links, profile buttons
   js/drumkits.js      synthesized drum kits for the beat maker
+  js/starterkits.js   built-in royalty-free chop kits (public/kits)
   js/battles.js       beat battles
   js/simfeat.js       sound fingerprints + similarity (Find similar)
   js/similar.js       the Find similar page
@@ -249,7 +250,7 @@ Every Monday (00:00 UTC) everyone gets the same record, picked at random from [D
 
 ## Beat maker drum kits
 
-Nine built-in kits, all synthesized in the browser with Web Audio oscillators, noise, filters and a saturation stage (`js/drumkits.js`). There are no sample files to download or license, and WAV, stem and MIDI exports work offline.
+17 built-in kits, all synthesized in the browser with Web Audio oscillators, noise, filters and a saturation stage (`js/drumkits.js`). There are no sample files to download or license, and WAV, stem and MIDI exports work offline.
 
 | Kit | Sounds |
 |---|---|
@@ -257,16 +258,50 @@ Nine built-in kits, all synthesized in the browser with Web Audio oscillators, n
 | 808 | boom kick, snare, clap, metallic hats, rimshot, tom, cowbell |
 | 909 House | punchy kick, snare, clap, hats, ride, crash, tom |
 | Dusty boom bap | saturated and filtered: kick, snare, rim, hats, shaker, tambourine |
-| Lo-fi tape | soft and rolled-off: kick, snare, finger snap, hats, shaker, rim |
+| Lo-fi tape | kick, snare, finger snap, hats, shaker, rim |
 | Trap | 808 sub, kick, crisp snare, clap, tight hats, rim, pluck perc |
-| Latin percussion | surdo, timbale, clap, shaker, cabasa, congas high and low, bongo, clave, cowbell |
+| Latin percussion | surdo, timbale, clap, shaker, cabasa, congas, bongo, clave, cowbell |
 | Electro | kick, zap snare, clap, hats, zap, blip, synth tom |
 | Afro | kick, snare, clap, shekere, open hat, talking drum, log drum, bell |
+| UK Drill | 808 and 808 slide, kick, sharp snare, tight hats, rim, glock perc |
+| Jersey Club | kick, clap, snare, hats, bed squeak, air horn, snap |
+| Amapiano | kick, log drum, clap, shaker, hats, woodblock, conga |
+| Phonk | distorted kick, 808, snare, clap, hats, cowbells high and low |
+| Jungle / DnB | kick, ringing snare, ghost snare, hats, ride, crash, reese bass |
+| Dub Reggae | kick, rimshot, echo snare, cross-stick, hats, organ bubble, dub siren |
+| Chiptune | 8-bit kick, noise snare, hats, arp, bass, blip, coin |
+| Brush Jazz | feathered kick, brush swish and tap, cross-stick, ride, ride bell, foot hat, floor tom |
 
-- **Shared row IDs:** kits share row ids (kick, snare, hat…), so switching kits keeps your pattern on the sounds they have in common.
-- **Presets:** Lo-fi, Dusty break, Trap 808, House, Dembow, Bossa nova, Afrobeat and Electro funk also switch to their matching kit.
-- **Saving:** saved beats store the kit (`drums`). Older beats load with the classic kit.
-- **MIDI:** drums export on channel 10 with General MIDI notes for every sound.
+- **Shared row IDs:** kits share row ids, so switching kits keeps your pattern on the sounds they have in common.
+- **Presets:** 20 presets; the genre ones (UK drill, Jersey club, Amapiano, Phonk, Jungle, One drop, Chiptune, Jazz swing and more) switch to their matching kit.
+- **Saving:** saved beats store the kit (`drums`).
+- **Limiter:** the master output runs through a gentle limiter, live and in WAV export (stems aren't limited).
+
+## Chop Shop starter kits (sample chop kits)
+
+Ten royalty-free chop kits ship with the site in `public/kits/` (FLAC: lossless with no encoder delay, so chops land on the step). Each kit has 8 chops in one key.
+
+| Kit | Key | Chops |
+|---|---|---|
+| Dusty Rhodes | C minor | electric piano chords, a stab and a run, with tape and vinyl |
+| Soul Strings | A minor | string swells, stabs and a high line |
+| Horn Section | F major | brass stabs, a riff, a fall-off and a swell |
+| Vocal Chops | D minor | "ah", "oh", "ooh" vocal chops and a choir stack, no words |
+| Lo-fi Piano | Eb major | jazzy chords through warped tape, with crackle |
+| Clean Guitar | E minor | strums, a lick, a muted chank, a harmonic |
+| Bass & Synth | C minor | 808 notes, synth bass, a lead stab, a dark pad |
+| FX & Textures | any key | riser, downlifter, reverse cymbal, impact, tape stop, crackle, static, scratch |
+| Gospel Organ | G major | drawbar chords, a stab, a gliss, a swell |
+| Orchestra Hits | C minor | orchestra hits, timpani, pizzicato, harp, choir, brass swell |
+
+- **Origin:** every sound is synthesized from scratch (FM electric piano, additive strings, brass, organ and piano, formant vocals, Karplus–Strong guitar and harp), so the kits are original and free to use in released music.
+- **Where they show up:**
+  - the library page (audition, .zip download with a licence file)
+  - the beat maker's chop-kit menu, where row names are the chop names
+  - battle kits
+  - Find similar results
+- **Shared code:** `js/starterkits.js`. Kit ids start with `cs-`.
+- **Regenerate:** run `python3 tools/chopkits.py` (needs numpy, scipy and ffmpeg), then `python3 tools/kitprints.py` (Playwright) to store the Find similar fingerprints in `kits.json`.
 
 ## Comments
 

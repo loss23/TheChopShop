@@ -48,6 +48,9 @@ function colored(c, out, col) {
   return node;
 }
 
+// extra building blocks for the second batch of kits
+function through(c, out, type, f, q = 0.7) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(out); return b; }
+function reese(c, o, t, v, f) { const l = through(c, o, 'lowpass', 900, 1.2); for (const d of [-14, 14]) tone(c, l, t, { type: 'sawtooth', f0: f, dec: 0.9, vol: v * 0.32, att: 0.01, detune: d }); tone(c, o, t, { f0: f / 2, dec: 0.9, vol: v * 0.4, att: 0.01 }); }
 // ---------- kits ----------
 const K = (id, name, blurb, rows, color) => ({ id, name, blurb, rows, color });
 export const KITS = [
@@ -138,6 +141,86 @@ export const KITS = [
     ['log', 'Log drum', (c, o, t, v) => { tone(c, o, t, { f0: 110, f1: 92, sweep: 0.15, dec: 0.6, vol: v * 0.85 }); tone(c, o, t, { type: 'triangle', f0: 220, dec: 0.12, vol: v * 0.3 }); }],
     ['bell', 'Bell', (c, o, t, v) => { tone(c, o, t, { type: 'triangle', f0: 1046, dec: 0.25, vol: v * 0.4 }); tone(c, o, t, { f0: 2790, dec: 0.12, vol: v * 0.18 }); }],
   ]),
+  K('drill', 'UK Drill', 'Sliding 808, sharp snare, tight hats', [
+    ['sub', '808', (c, o, t, v) => { tone(c, o, t, { f0: 66, f1: 49, sweep: 0.06, dec: 1.2, vol: v, att: 0.003 }); tone(c, o, t, { type: 'triangle', f0: 98, f1: 49, sweep: 0.06, dec: 0.3, vol: v * 0.2 }); }],
+    ['slide', '808 slide', (c, o, t, v) => tone(c, o, t, { f0: 44, f1: 66, sweep: 0.22, dec: 0.9, vol: v, att: 0.004 })],
+    ['kick', 'Kick', (c, o, t, v) => { tone(c, o, t, { f0: 180, f1: 55, sweep: 0.035, dec: 0.18, vol: v * 0.9 }); hiss(c, o, t, { type: 'lowpass', f: 5000, dec: 0.006, vol: v * 0.4 }); }],
+    ['snare', 'Snare', (c, o, t, v) => { hiss(c, o, t, { f: 3000, dec: 0.12, vol: v * 0.75 }); tone(c, o, t, { type: 'triangle', f0: 320, f1: 260, sweep: 0.03, dec: 0.06, vol: v * 0.45 }); }],
+    ['hat', 'Closed hat', (c, o, t, v) => metal(c, o, t, { base: 52, dec: 0.025, vol: v * 0.45, hp: 9500 })],
+    ['ohat', 'Open hat', (c, o, t, v) => metal(c, o, t, { base: 52, dec: 0.18, vol: v * 0.38, hp: 9000 })],
+    ['rim', 'Rim', (c, o, t, v) => { tone(c, o, t, { type: 'triangle', f0: 1900, dec: 0.018, vol: v * 0.55 }); hiss(c, o, t, { type: 'bandpass', f: 4500, q: 3, dec: 0.012, vol: v * 0.3 }); }],
+    ['perc', 'Glock perc', (c, o, t, v) => { tone(c, o, t, { f0: 1568, dec: 0.25, vol: v * 0.3 }); tone(c, o, t, { f0: 4390, dec: 0.06, vol: v * 0.1 }); }],
+  ]),
+  K('jersey', 'Jersey Club', 'Bouncy kick, clap, bed squeak, air horn', [
+    ['kick', 'Kick', (c, o, t, v) => { tone(c, o, t, { f0: 160, f1: 50, sweep: 0.05, dec: 0.3, vol: v }); hiss(c, o, t, { type: 'lowpass', f: 3500, dec: 0.01, vol: v * 0.4 }); }],
+    ['clap', 'Clap', (c, o, t, v) => { for (const d of [0, 0.008, 0.016, 0.025]) hiss(c, o, t + d, { type: 'bandpass', f: 1500, q: 1.1, dec: d === 0.025 ? 0.15 : 0.01, vol: v * 0.7 }); }],
+    ['snare', 'Snare', (c, o, t, v) => { hiss(c, o, t, { f: 1800, dec: 0.14, vol: v * 0.75 }); tone(c, o, t, { type: 'triangle', f0: 210, dec: 0.07, vol: v * 0.4 }); }],
+    ['hat', 'Closed hat', (c, o, t, v) => metal(c, o, t, { base: 48, dec: 0.035, vol: v * 0.42, hp: 9000 })],
+    ['ohat', 'Open hat', (c, o, t, v) => metal(c, o, t, { base: 48, dec: 0.2, vol: v * 0.38, hp: 8500 })],
+    ['squeak', 'Bed squeak', (c, o, t, v) => { tone(c, o, t, { f0: 2100, f1: 2900, sweep: 0.08, dec: 0.09, vol: v * 0.3 }); tone(c, o, t + 0.1, { f0: 2700, f1: 2000, sweep: 0.08, dec: 0.08, vol: v * 0.25 }); }],
+    ['horn', 'Air horn', (c, o, t, v) => { const l = through(c, o, 'lowpass', 2600); for (const f of [466, 554, 698]) tone(c, l, t, { type: 'sawtooth', f0: f * 0.97, f1: f, sweep: 0.05, dec: 0.45, vol: v * 0.16, att: 0.01 }); }],
+    ['snap', 'Snap', (c, o, t, v) => hiss(c, o, t, { type: 'bandpass', f: 2800, q: 2.5, dec: 0.03, vol: v * 0.8 })],
+  ]),
+  K('amapiano', 'Amapiano', 'Log drum, shaker, woodblock, soft kick', [
+    ['kick', 'Kick', (c, o, t, v) => tone(c, o, t, { f0: 110, f1: 48, sweep: 0.07, dec: 0.35, vol: v * 0.9 })],
+    ['log', 'Log drum', (c, o, t, v) => { const l = through(c, o, 'lowpass', 1400, 2); tone(c, l, t, { type: 'sawtooth', f0: 98, f1: 82, sweep: 0.25, dec: 0.55, vol: v * 0.5 }); tone(c, o, t, { f0: 82, dec: 0.6, vol: v * 0.6 }); }],
+    ['clap', 'Clap', (c, o, t, v) => { for (const d of [0, 0.012, 0.024]) hiss(c, o, t + d, { type: 'bandpass', f: 1400, q: 1, dec: d === 0.024 ? 0.2 : 0.015, vol: v * 0.55 }); }],
+    ['shaker', 'Shaker', (c, o, t, v) => hiss(c, o, t, { type: 'bandpass', f: 6500, q: 1.4, att: 0.018, dec: 0.05, vol: v * 0.42 })],
+    ['hat', 'Closed hat', (c, o, t, v) => hiss(c, o, t, { f: 8000, dec: 0.035, vol: v * 0.35 })],
+    ['ohat', 'Open hat', (c, o, t, v) => hiss(c, o, t, { f: 7500, dec: 0.2, vol: v * 0.3 })],
+    ['wood', 'Woodblock', (c, o, t, v) => { tone(c, o, t, { f0: 1150, dec: 0.05, vol: v * 0.5 }); tone(c, o, t, { f0: 2700, dec: 0.02, vol: v * 0.2 }); }],
+    ['congahi', 'Conga', (c, o, t, v) => { tone(c, o, t, { f0: 330, f1: 300, sweep: 0.04, dec: 0.2, vol: v * 0.65 }); hiss(c, o, t, { type: 'bandpass', f: 2000, dec: 0.01, vol: v * 0.25 }); }],
+  ]),
+  K('phonk', 'Phonk', 'Distorted kick, cowbell melodies, dark hats', [
+    ['kick', 'Kick', (c, o, t, v) => { tone(c, o, t, { f0: 150, f1: 45, sweep: 0.06, dec: 0.45, vol: v }); hiss(c, o, t, { type: 'lowpass', f: 2500, dec: 0.015, vol: v * 0.5 }); }],
+    ['sub', '808', (c, o, t, v) => tone(c, o, t, { f0: 70, f1: 46, sweep: 0.05, dec: 1.0, vol: v * 0.9 })],
+    ['snare', 'Snare', (c, o, t, v) => { hiss(c, o, t, { f: 1600, dec: 0.2, vol: v * 0.8 }); tone(c, o, t, { type: 'triangle', f0: 190, dec: 0.1, vol: v * 0.45 }); }],
+    ['clap', 'Clap', (c, o, t, v) => { for (const d of [0, 0.01, 0.02]) hiss(c, o, t + d, { type: 'bandpass', f: 1200, q: 1, dec: d === 0.02 ? 0.2 : 0.012, vol: v * 0.6 }); }],
+    ['hat', 'Closed hat', (c, o, t, v) => metal(c, o, t, { base: 44, dec: 0.04, vol: v * 0.4, hp: 8000 })],
+    ['ohat', 'Open hat', (c, o, t, v) => metal(c, o, t, { base: 44, dec: 0.3, vol: v * 0.35, hp: 7500 })],
+    ['cowbell', 'Cowbell low', (c, o, t, v) => { const b = through(c, o, 'bandpass', 800, 2); tone(c, b, t, { type: 'square', f0: 466, dec: 0.35, vol: v * 0.5 }); tone(c, b, t, { type: 'square', f0: 699, dec: 0.35, vol: v * 0.45 }); }],
+    ['cowbellhi', 'Cowbell high', (c, o, t, v) => { const b = through(c, o, 'bandpass', 1100, 2); tone(c, b, t, { type: 'square', f0: 622, dec: 0.3, vol: v * 0.5 }); tone(c, b, t, { type: 'square', f0: 932, dec: 0.3, vol: v * 0.45 }); }],
+  ], { lp: 9000, drive: 3 }),
+  K('jungle', 'Jungle / DnB', 'Tight kick, ringing snare, ghost notes, reese', [
+    ['kick', 'Kick', (c, o, t, v) => { tone(c, o, t, { f0: 190, f1: 55, sweep: 0.03, dec: 0.2, vol: v }); hiss(c, o, t, { type: 'lowpass', f: 4500, dec: 0.008, vol: v * 0.45 }); }],
+    ['snare', 'Snare', (c, o, t, v) => { hiss(c, o, t, { type: 'bandpass', f: 2600, q: 0.6, dec: 0.18, vol: v * 0.85 }); tone(c, o, t, { type: 'triangle', f0: 285, f1: 250, sweep: 0.05, dec: 0.16, vol: v * 0.5 }); }],
+    ['ghost', 'Ghost snare', (c, o, t, v) => { hiss(c, o, t, { type: 'bandpass', f: 2600, q: 0.6, dec: 0.07, vol: v * 0.35 }); tone(c, o, t, { type: 'triangle', f0: 285, dec: 0.04, vol: v * 0.18 }); }],
+    ['hat', 'Closed hat', (c, o, t, v) => hiss(c, o, t, { f: 8000, dec: 0.035, vol: v * 0.4 })],
+    ['ohat', 'Open hat', (c, o, t, v) => hiss(c, o, t, { f: 7000, dec: 0.22, vol: v * 0.35 })],
+    ['ride', 'Ride', (c, o, t, v) => metal(c, o, t, { base: 62, dec: 0.8, vol: v * 0.25, bp: 5500, hp: 3500 })],
+    ['crash', 'Crash', (c, o, t, v) => hiss(c, o, t, { f: 4000, f1: 2500, dec: 1.4, vol: v * 0.42 })],
+    ['reese', 'Reese bass', (c, o, t, v) => reese(c, o, t, v, 55)],
+  ]),
+  K('dub', 'Dub Reggae', 'One-drop rim, echo snare, organ bubble, siren', [
+    ['kick', 'Kick', (c, o, t, v) => tone(c, o, t, { f0: 100, f1: 52, sweep: 0.08, dec: 0.45, vol: v })],
+    ['rim', 'Rimshot', (c, o, t, v) => { tone(c, o, t, { type: 'triangle', f0: 1350, dec: 0.03, vol: v * 0.55 }); hiss(c, o, t, { type: 'bandpass', f: 2500, q: 2, dec: 0.025, vol: v * 0.35 }); }],
+    ['snare', 'Echo snare', (c, o, t, v) => { for (const [d, g] of [[0, 1], [0.27, 0.45], [0.54, 0.22], [0.81, 0.1]]) { hiss(c, o, t + d, { type: 'bandpass', f: 1800, q: 0.7, dec: 0.16, vol: v * 0.7 * g }); tone(c, o, t + d, { type: 'triangle', f0: 200, dec: 0.08, vol: v * 0.35 * g }); } }],
+    ['cross', 'Cross-stick', (c, o, t, v) => { tone(c, o, t, { f0: 1700, dec: 0.02, vol: v * 0.45 }); tone(c, o, t, { type: 'triangle', f0: 620, dec: 0.03, vol: v * 0.3 }); }],
+    ['hat', 'Closed hat', (c, o, t, v) => hiss(c, o, t, { type: 'bandpass', f: 7500, q: 0.9, dec: 0.05, vol: v * 0.4 })],
+    ['ohat', 'Open hat', (c, o, t, v) => hiss(c, o, t, { type: 'bandpass', f: 7000, q: 0.8, dec: 0.28, vol: v * 0.32 })],
+    ['bubble', 'Organ bubble', (c, o, t, v) => { for (const f of [262, 330, 392]) tone(c, o, t, { type: 'triangle', f0: f, dec: 0.11, vol: v * 0.22, att: 0.004 }); }],
+    ['siren', 'Dub siren', (c, o, t, v) => { for (let i = 0; i < 3; i++) tone(c, o, t + i * 0.32, { type: 'square', f0: 520, f1: 1150, sweep: 0.28, dec: 0.3, vol: v * 0.14 * (1 - i * 0.3), att: 0.005 }); }],
+  ], { lp: 9000, drive: 1.3 }),
+  K('chip', 'Chiptune', '8-bit kick, noise snare, arps and coins', [
+    ['kick', 'Kick', (c, o, t, v) => tone(c, o, t, { type: 'square', f0: 220, f1: 40, sweep: 0.08, dec: 0.14, vol: v * 0.75 })],
+    ['snare', 'Snare', (c, o, t, v) => { hiss(c, o, t, { type: 'bandpass', f: 3000, q: 0.4, dec: 0.11, vol: v * 0.7 }); tone(c, o, t, { type: 'square', f0: 330, f1: 110, sweep: 0.05, dec: 0.05, vol: v * 0.2 }); }],
+    ['hat', 'Hat', (c, o, t, v) => hiss(c, o, t, { f: 9000, dec: 0.025, vol: v * 0.4 })],
+    ['ohat', 'Open hat', (c, o, t, v) => hiss(c, o, t, { f: 8500, dec: 0.14, vol: v * 0.32 })],
+    ['arp', 'Arp', (c, o, t, v) => { [523, 659, 784, 1047].forEach((f, i) => tone(c, o, t + i * 0.045, { type: 'square', f0: f, dec: 0.04, vol: v * 0.2 })); }],
+    ['bass', 'Bass', (c, o, t, v) => tone(c, o, t, { type: 'triangle', f0: 110, dec: 0.28, vol: v * 0.6, att: 0.003 })],
+    ['blip', 'Blip', (c, o, t, v) => tone(c, o, t, { type: 'square', f0: 1568, dec: 0.05, vol: v * 0.22 })],
+    ['coin', 'Coin', (c, o, t, v) => { tone(c, o, t, { type: 'square', f0: 988, dec: 0.06, vol: v * 0.22 }); tone(c, o, t + 0.07, { type: 'square', f0: 1319, dec: 0.25, vol: v * 0.22 }); }],
+  ]),
+  K('jazz', 'Brush Jazz', 'Brushes, ride and bell, feathered kick', [
+    ['kick', 'Kick', (c, o, t, v) => { tone(c, o, t, { f0: 90, f1: 60, sweep: 0.06, dec: 0.32, vol: v * 0.75, att: 0.004 }); hiss(c, o, t, { type: 'lowpass', f: 400, dec: 0.03, vol: v * 0.3 }); }],
+    ['snare', 'Brush swish', (c, o, t, v) => hiss(c, o, t, { type: 'bandpass', f: 3200, q: 0.5, att: 0.06, dec: 0.22, vol: v * 0.42 })],
+    ['tap', 'Brush tap', (c, o, t, v) => { hiss(c, o, t, { type: 'bandpass', f: 2600, q: 0.6, dec: 0.06, vol: v * 0.55 }); tone(c, o, t, { type: 'triangle', f0: 230, dec: 0.05, vol: v * 0.2 }); }],
+    ['cross', 'Cross-stick', (c, o, t, v) => { tone(c, o, t, { f0: 1500, dec: 0.02, vol: v * 0.4 }); tone(c, o, t, { type: 'triangle', f0: 560, dec: 0.03, vol: v * 0.3 }); }],
+    ['ride', 'Ride', (c, o, t, v) => { metal(c, o, t, { base: 58, dec: 1.3, vol: v * 0.24, bp: 5000, hp: 3000 }); tone(c, o, t, { type: 'triangle', f0: 3100, dec: 0.05, vol: v * 0.08 }); }],
+    ['bell', 'Ride bell', (c, o, t, v) => { tone(c, o, t, { type: 'triangle', f0: 2450, dec: 0.7, vol: v * 0.22 }); metal(c, o, t, { base: 70, dec: 0.5, vol: v * 0.15, bp: 6000, hp: 4000 }); }],
+    ['hat', 'Foot hat', (c, o, t, v) => { metal(c, o, t, { base: 45, dec: 0.03, vol: v * 0.32, hp: 6000 }); hiss(c, o, t, { type: 'lowpass', f: 900, dec: 0.02, vol: v * 0.15 }); }],
+    ['tom', 'Floor tom', (c, o, t, v) => tone(c, o, t, { f0: 120, f1: 95, sweep: 0.2, dec: 0.55, vol: v * 0.7 })],
+  ], { lp: 11000, drive: 1.2 }),
 ].map(k => ({ ...k, rows: k.rows.map(([id, name, play]) => ({ id, name, play })) }));
 export const KIT = Object.fromEntries(KITS.map(k => [k.id, k]));
 export const DEFAULT_KIT = 'classic';
@@ -148,4 +231,4 @@ export function playDrum(kitId, id, c, out, t, v) {
   if (r) r.play(c, colored(c, out, k.color), t, v);
 }
 // General MIDI percussion notes for the MIDI export
-export const GM = { kick: 36, sub: 35, snare: 38, clap: 39, rim: 37, snap: 37, hat: 42, ohat: 46, tom: 45, ride: 51, crash: 49, cowbell: 56, tamb: 54, shaker: 70, perc: 76, congahi: 63, congalo: 64, bongo: 60, clave: 75, zap: 81, blip: 80, talk: 66, log: 41, bell: 53 };
+export const GM = { kick: 36, sub: 35, snare: 38, clap: 39, rim: 37, snap: 37, hat: 42, ohat: 46, tom: 45, ride: 51, crash: 49, cowbell: 56, tamb: 54, shaker: 70, perc: 76, congahi: 63, congalo: 64, bongo: 60, clave: 75, zap: 81, blip: 80, talk: 66, log: 41, bell: 53, slide: 35, squeak: 81, horn: 79, wood: 76, cowbellhi: 56, ghost: 40, reese: 33, cross: 37, siren: 79, bubble: 81, arp: 81, bass: 35, coin: 80, tap: 40 };

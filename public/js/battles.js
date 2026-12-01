@@ -1,13 +1,14 @@
 // Beat battles. Open battles: anyone enters until entries close, then the community votes. 1v1 callouts:
 // the host names one producer, who has to accept. Entries are 60-second clips stored like market previews
 // (22 kHz mono PCM split across battleaudio docs), volume-matched so the loudest beat doesn't win by default.
-import { $, esc, safeUrl, toast, modal, ms } from './core.js?v=20261201j';
-import { db, fbOk, state, onUser, signIn, canDelete, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201j';
-import { byline, onProfiles, ensureProfile, handleOf, HANDLE } from './profiles.js?v=20261201j';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201j';
-import { reportBtn } from './report.js?v=20261201j';
-import { notify } from './notify.js?v=20261201j';
-import { deleteBattle, deleteBattleEntry } from './content.js?v=20261201j';
+import { $, esc, safeUrl, toast, modal, ms } from './core.js?v=20261201k';
+import { db, fbOk, state, onUser, signIn, canDelete, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201k';
+import { byline, onProfiles, ensureProfile, handleOf, HANDLE } from './profiles.js?v=20261201k';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201k';
+import { reportBtn } from './report.js?v=20261201k';
+import { notify } from './notify.js?v=20261201k';
+import { deleteBattle, deleteBattleEntry } from './content.js?v=20261201k';
+import { starterKits } from './starterkits.js?v=20261201k';
 
 const SR = 22050, CLIP = 60, PART = 200000, DAY = 86400000, HOUR = 3600000;
 let battles = [], allEntries = [], entries = [], votes = [], openId = null, unsubDetail = [], tab = 'live';
@@ -184,7 +185,8 @@ function paintPlayer(only) {
 $('#bNew').addEventListener('click', async () => {
   if (!state.me) { signIn(); return; }
   if (!await ensureProfile()) return;
-  let kits = [];
+  let kits = [], starters = [];
+  try { starters = await starterKits(); } catch {}
   try { const s = await getDocs(query(collection(db, 'packs'), orderBy('at', 'desc'), limit(200))); kits = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.by === state.uid) - (a.by === state.uid)); } catch {}
   const f = document.createElement('div'); f.className = 'pform';
   f.innerHTML = `<div class="seg light" role="group" aria-label="Battle type"><button type="button" data-mode="open" aria-pressed="true">Open battle</button><button type="button" data-mode="1v1" aria-pressed="false">1 vs 1 callout</button></div>
@@ -194,7 +196,7 @@ $('#bNew').addEventListener('click', async () => {
     <div><label for="nDesc">Rules and details (optional)</label><textarea id="nDesc" maxlength="1000" rows="3" placeholder="e.g. Must use the battle kit. Under 90 BPM. No vocals."></textarea></div>
     <div class="row2"><div><label for="nEnt">Entries close after</label><select id="nEnt"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>1 week</option><option value="14">2 weeks</option></select></div>
       <div><label for="nVote">Then voting runs for</label><select id="nVote"><option value="1">1 day</option><option value="3" selected>3 days</option><option value="7">1 week</option></select></div></div>
-    <div><label for="nKit">Battle kit (optional)</label><select id="nKit"><option value="">None: producers can use anything</option>${kits.map(k => `<option value="${esc(k.id)}">${esc(k.name)}${k.by === state.uid ? ' (yours)' : ` · ${esc(handleOf(k.by, k.byName))}`}</option>`).join('')}</select><span class="note">Everyone gets a "Make a beat with the kit" button.</span></div>
+    <div><label for="nKit">Battle kit (optional)</label><select id="nKit"><option value="">None: producers can use anything</option>${starters.length ? `<optgroup label="Chop Shop starter kits (royalty-free)">${starters.map(k => `<option value="${esc(k.id)}">${esc(k.name)} · ${esc(k.key)}</option>`).join('')}</optgroup>` : ''}${kits.length ? `<optgroup label="Library kits">${kits.map(k => `<option value="${esc(k.id)}">${esc(k.name)}${k.by === state.uid ? ' (yours)' : ` · ${esc(handleOf(k.by, k.byName))}`}</option>`).join('')}</optgroup>` : ''}</select><span class="note">Everyone gets a "Make a beat with the kit" button.</span></div>
     <div><label for="nSample">Sample to flip (optional link)</label><input id="nSample" maxlength="300" placeholder="https://www.youtube.com/watch?v=… or an archive.org record"></div>
     <label class="chk"><input type="checkbox" id="nBlind" checked> Blind voting: hide names and shuffle the order until voting ends</label>
     <p class="note perr" role="alert"></p>`;
@@ -211,7 +213,7 @@ $('#bNew').addEventListener('click', async () => {
       if (opponent === state.uid) { err.textContent = 'You can’t call yourself out.'; return false; }
     }
     const sample = f.querySelector('#nSample').value.trim(); if (sample && !/^https:\/\/\S+$/.test(sample)) { err.textContent = 'The sample link should start with https://'; return false; }
-    const kitId = f.querySelector('#nKit').value, kit = kits.find(k => k.id === kitId);
+    const kitId = f.querySelector('#nKit').value, kit = kits.find(k => k.id === kitId) || starters.find(k => k.id === kitId);
     const entryEnd = Date.now() + (+f.querySelector('#nEnt').value) * DAY, voteEnd = entryEnd + (+f.querySelector('#nVote').value) * DAY;
     const id = 'B' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     try {

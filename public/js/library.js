@@ -1,14 +1,15 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201j';
-import { saveBtn } from './social.js?v=20261201j';
-import { takeHandoff } from './handoff.js?v=20261201j';
-import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261201j';
-import { reportBtn } from './report.js?v=20261201j';
-import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261201j';
-import { byline, onProfiles } from './profiles.js?v=20261201j';
-import { deleteKit } from './content.js?v=20261201j';
-import { db, fbOk, state, onUser, sub, canDelete, collection, query, orderBy, limit } from './fb.js?v=20261201j';
-import { playBuf, wav, zip, getChop } from './audio.js?v=20261201j';
-import { loadFile as load } from './chopper.js?v=20261201j';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201k';
+import { saveBtn } from './social.js?v=20261201k';
+import { takeHandoff } from './handoff.js?v=20261201k';
+import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261201k';
+import { reportBtn } from './report.js?v=20261201k';
+import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261201k';
+import { byline, onProfiles } from './profiles.js?v=20261201k';
+import { deleteKit } from './content.js?v=20261201k';
+import { db, fbOk, state, onUser, sub, canDelete, collection, query, orderBy, limit } from './fb.js?v=20261201k';
+import { playBuf, wav, zip, getChop } from './audio.js?v=20261201k';
+import { loadFile as load } from './chopper.js?v=20261201k';
+import { starterKits, starterChop, pcmOf, LICENSE } from './starterkits.js?v=20261201k';
 
 let packs=[];
 /* ---------- library ---------- */
@@ -42,3 +43,24 @@ else sub(query(collection(db,'packs'),orderBy('at','desc'),limit(300)),v=>{packs
 
 // a record sent from Crate digging ("Chop it")
 if(new URLSearchParams(location.search).get('from')==='crate'){(async()=>{try{const h=await takeHandoff();if(h){load(new File([h.blob],h.name,{type:h.blob.type||'audio/mpeg'}));setTimeout(()=>$('#chopper').scrollIntoView({behavior:'smooth',block:'start'}),400)}}catch(e){console.error(e)}})()}
+
+// ---------- Chop Shop starter kits (royalty-free, shipped with the site) ----------
+let starters=[];
+function renderStarters(){
+ $('#starters').innerHTML=starters.map(k=>`<article class="pack starter" data-k="${esc(k.id)}"><div class="row" style="justify-content:space-between"><h3>${esc(k.name)}</h3><span class="pill ok">Royalty-free</span></div>
+  <div class="meta">${esc(k.key)} · ${k.chops.length} chops · ${esc(k.blurb)}</div>
+  <div class="spads">${k.chops.map((c,i)=>`<button class="pad" data-sk="${esc(k.id)}" data-si="${i}" style="background:${PADC[i%8]}" title="${esc(c.name)} · ${c.d}s"><b>${i+1}</b><small>${esc(c.name)}</small></button>`).join('')}</div>
+  <div class="meta tags">${(k.tags||[]).map(t=>'#'+esc(t)).join(' ')}</div>
+  <div class="packact"><span class="meta">By The Chop Shop</span><span class="row"><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(k.id)}">Make a beat</a><button class="btn sm" data-sdl="${esc(k.id)}" title="Download all chops as a .zip of WAVs">↓ .zip</button></span></div></article>`).join('');
+}
+starterKits().then(k=>{starters=k;renderStarters()}).catch(()=>{$('#starters').innerHTML='<div class="empty">The starter kits couldn’t load. Check your connection and refresh.</div>'});
+$('#starters').addEventListener('click',async e=>{
+ const pad=e.target.closest('[data-sk]'),dl=e.target.closest('[data-sdl]');
+ if(pad){flash(pad);try{playBuf(await starterChop(pad.dataset.sk,+pad.dataset.si))}catch{toast('That chop couldn’t load')}}
+ if(dl){const k=starters.find(x=>x.id===dl.dataset.sdl);if(!k)return;dl.disabled=true;dl.textContent='Packing…';
+  try{const files=[];for(let i=0;i<k.chops.length;i++){const b=await starterChop(k.id,i);files.push({name:`${String(i+1).padStart(2,'0')} ${k.chops[i].name.replace(/[^\w\- ]+/g,'').trim()}.wav`,data:wav(pcmOf(b),b.sampleRate)})}
+   files.push({name:'LICENSE.txt',data:new TextEncoder().encode(`${k.name} (${k.key}) by The Chop Shop\n${LICENSE}\n`)});
+   download(zip(files),`Chop Shop - ${k.name}.zip`);toast('Kit downloaded')}
+  catch(err){console.error(err);toast('Couldn’t build that download')}
+  dl.disabled=false;dl.textContent='↓ .zip'}
+});
