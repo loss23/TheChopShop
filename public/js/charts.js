@@ -1,12 +1,12 @@
 // Charts: two boards — Kits (props on kits) and Flips (props on flips) — ranked by props received
 // in a week (Mon–Mon, UTC) with chart movement, plus all-time. #flips in the URL opens the Flips board.
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201g';
-import { $, esc, toast, PADC, flash, ms, safeUrl } from './core.js?v=20261201g';
-import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201g';
-import { byline, onProfiles } from './profiles.js?v=20261201g';
-import { getChop, playBuf } from './audio.js?v=20261201g';
-import { onVotes, counts as kitCounts, weekStart, addWeeks, voteBtn } from './votes.js?v=20261201g';
-import { reportBtn } from './report.js?v=20261201g';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201h';
+import { $, esc, toast, PADC, flash, ms, safeUrl } from './core.js?v=20261201h';
+import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201h';
+import { byline, onProfiles } from './profiles.js?v=20261201h';
+import { getChop, playBuf } from './audio.js?v=20261201h';
+import { onVotes, counts as kitCounts, weekStart, addWeeks, voteBtn } from './votes.js?v=20261201h';
+import { reportBtn } from './report.js?v=20261201h';
 
 let packs=[],flips=[],props=[],mode='week',offset=0,board=location.hash==='#flips'?'flips':'kits';
 const thisWeek=weekStart();

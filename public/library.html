@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261201g">
+<link rel="stylesheet" href="styles.css?v=20261201h">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -81,18 +81,36 @@
 </div>
 </div>
 
-<div class="wavebar">
-<span class="row"><button class="btn sm" id="playAll" type="button">▶ Play all</button><button class="btn alt sm" id="stopAll" type="button">■ Stop</button></span>
-<span class="row"><button class="btn alt sm" id="zOut" type="button" aria-label="Zoom out">−</button><button class="btn alt sm" id="zIn" type="button" aria-label="Zoom in">+</button><button class="btn alt sm" id="zFit" type="button">Fit</button></span>
-<span class="row"><button class="btn alt sm" id="undo" type="button" title="Undo (Ctrl+Z)">↶ Undo</button><button class="btn alt sm" id="clearCuts" type="button">Clear cuts</button><label class="chk sm"><input type="checkbox" id="zc" checked> Snap to zero crossings</label></span>
+<div class="transport">
+<span class="row"><button class="btn sm" id="cPlay" type="button">▶ Play from cursor</button><button class="btn sm tapbtn" id="cTap" type="button" title="While it plays, tap to start a new chop right there (Enter)">✂ Chop here</button><button class="btn alt sm" id="cStop" type="button" title="Stop everything (Esc)">■ Stop all</button></span>
+<span class="row"><button class="btn alt sm" id="cUndo" type="button" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button class="btn alt sm" id="cRedo" type="button" title="Redo (Ctrl+Shift+Z)" disabled>↷ Redo</button></span>
+<span class="row"><button class="btn alt sm" id="zOut" type="button" aria-label="Zoom out">−</button><button class="btn alt sm" id="zIn" type="button" aria-label="Zoom in">+</button><button class="btn alt sm" id="zSel" type="button">Chop</button><button class="btn alt sm" id="zFit" type="button">All</button></span>
+<label class="vol">Vol <input id="cVol" type="range" min="0" max="1.5" step="0.01" value="0.9" aria-label="Master volume"></label>
 </div>
-<div class="wave" id="wave" tabindex="0" aria-label="Waveform. Double-click to add a cut."><canvas id="waveC"></canvas></div>
+<div class="wave" id="wave" tabindex="0" aria-label="Waveform. Drag across it to make a chop."><canvas id="waveC"></canvas></div>
 <div class="overview" id="ov" aria-hidden="true"><canvas id="ovC"></canvas></div>
-<p class="note wavehelp">Click a slice to hear it · <b>double-click</b> to add a cut · <b>drag</b> a cut to move it · <b>right-click</b> or drag it off the wave to remove it · <b>Ctrl/⌘ + scroll</b> to zoom, <b>Shift + scroll</b> to pan.</p>
+<div class="chopopts">
+<label>Snap <select id="cSnap"><option value="hit" selected>Hits + zero crossings</option><option value="grid">Beat grid + zero crossings</option><option value="zero">Zero crossings only</option><option value="off">Off (free)</option></select></label>
+<label id="cGridWrap" hidden>Grid <select id="cGrid"><option value="1">1 beat</option><option value="0.5">1/8</option><option value="0.25" selected>1/16</option><option value="2">2 beats</option><option value="4">1 bar</option></select></label>
+<label class="chk sm" title="Moving an edge also moves the edge of the chop right next to it"><input type="checkbox" id="cLink" checked> Link touching edges</label>
+<label class="chk sm" title="Each pad cuts off the one before, like an SP-1200"><input type="checkbox" id="cMono"> Mono (one pad at a time)</label>
+<button class="btn ghost sm" id="cSort" type="button" title="Renumber pads in the order they appear in the sample">Sort pads by time</button>
+<button class="btn ghost sm" id="cClear" type="button">Clear all chops</button>
+<button class="btn ghost sm" id="cMidi" type="button">Connect MIDI</button>
+</div>
+<details class="wavehelp"><summary>How to chop</summary><ul class="note">
+<li><b>Drag across</b> the waveform to make a chop from exactly that region. <b>Double-click</b> drops a chop that runs to the next hit.</li>
+<li><b>Chop as you listen:</b> press <b>Space</b> to play from the cursor and hit <b>Enter</b> (or ✂, or an empty pad) every time you hear a spot you want. Each tap starts a pad and ends the one before.</li>
+<li>Drag the <b>handles</b> of the selected chop to trim it. You hear the spot as you drag, and it snaps to hits, the grid or zero crossings. <b>Shift-drag</b> inside a chop slides the whole thing.</li>
+<li>Chops can overlap or leave gaps, just like on an MPC. <b>Right-click</b> a chop to delete it. <b>Ctrl/⌘ + scroll</b> zooms, <b>Shift + scroll</b> pans, or drag the strip below.</li>
+</ul></details>
 
-<div class="pads" id="pads"></div>
+<div class="chopgrid">
+<div class="pads padgrid" id="pads"></div>
 <div class="inspector" id="insp"></div>
-<p class="note">Keys: <b>1–9, 0, Q–Y</b> play pads · <b>←/→</b> select · <b>Space</b> play selected · <b>S</b> split · <b>Delete</b> merge with previous · <b>R</b> reverse · <b>L</b> loop · <b>Ctrl+Z</b> undo.</p>
+</div>
+<p class="note">Pads: <b>Z X C V / A S D F / Q W E R / 1 2 3 4</b> (bottom row = pads 1–4, like an MPC) or a MIDI controller (C1 up) · <b>←/→</b> select · <b>Shift+←/→</b> move the start, <b>Alt+←/→</b> move the end · <b>Delete</b> delete chop · <b>+ / − / 0</b> zoom · <b>Ctrl+Z</b> undo, <b>Ctrl+Shift+Z</b> redo.</p>
+<div class="row"><button class="btn alt" id="cZip" type="button">↓ Download chops (.zip)</button><span class="note">Every pad marked “In the kit” is rendered with its pitch, filters, envelope and reverse baked in.</span></div>
 <h3 style="margin-top:24px">Save this kit to the library</h3>
 <form class="form" id="kitForm">
 <div><label for="kName">Kit name</label><input id="kName" required maxlength="60"></div>
@@ -124,10 +142,10 @@
 </nav>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="js/ui.js?v=20261201g"></script>
-<script type="module" src="js/vhs.js?v=20261201g"></script>
-<script type="module" src="js/motion.js?v=20261201g"></script>
-<script type="module" src="js/profiles.js?v=20261201g"></script>
-<script type="module" src="js/library.js?v=20261201g"></script>
+<script type="module" src="js/ui.js?v=20261201h"></script>
+<script type="module" src="js/vhs.js?v=20261201h"></script>
+<script type="module" src="js/motion.js?v=20261201h"></script>
+<script type="module" src="js/profiles.js?v=20261201h"></script>
+<script type="module" src="js/library.js?v=20261201h"></script>
 </body>
 </html>

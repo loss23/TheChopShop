@@ -1,8 +1,8 @@
 // Notifications: comments, props, follows, Sample ID answers, messages and report outcomes.
 // notifs/<id> = {to, from, fromName, type, text, link, read, at}. Only the recipient can read them.
 // Clearance follow-ups that are due (from the tracker) show up alongside, but aren't stored.
-import { esc, ms } from './core.js?v=20261201g';
-import { db, fbOk, state, onUser, collection, doc, addDoc, onSnapshot, query, where, serverTimestamp, writeBatch, getDocs } from './fb.js?v=20261201g';
+import { esc, ms } from './core.js?v=20261201h';
+import { db, fbOk, state, onUser, collection, doc, addDoc, onSnapshot, query, where, serverTimestamp, writeBatch, getDocs } from './fb.js?v=20261201h';
 
 export let notifs = [];
 export let due = [];

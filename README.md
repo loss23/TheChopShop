@@ -35,6 +35,7 @@ public/
   js/core.js          shared helpers
   js/fb.js            Firebase init, Google sign-in, nav button
   js/audio.js         audio + WAV/ZIP helpers, chop loading
+  js/chopper.js       the sample chopper: free chops, pads, per-pad sound, MIDI, export
   js/profiles.js      usernames, profile pictures, nav user chip, edit-profile dialog
   js/content.js       delete helpers (kits, flips, beats) with confirm dialog
   js/comments.js      comment threads on kits and beats
@@ -168,16 +169,20 @@ Drop a file into the Library. The chopper decodes it in the browser, analyses it
 - **Equal:** splits the file into equal lengths.
 - **Silence:** splits wherever the sound drops below a set level.
 
-Cuts snap to zero crossings so they don't click. Silent slices are switched off automatically, and silence before the first hit doesn't use up a slice.
+Auto-chop is just a starting point. Each pad is a free chop with its own start and end, so chops can overlap or leave gaps, like on an MPC.
 
-**Editing:**
-- **Waveform:** click a slice to hear it, double-click to add a cut, and drag a cut to move it. Right-click a cut, or drag it off the wave, to remove it.
-- **Zoom:** −/+/Fit, or Ctrl/⌘ + scroll. Pan with Shift + scroll or the overview strip.
-- **Per-slice controls:** Play, Loop, Reverse, leave out or put back, nudge the start by 10 ms, Split (at the strongest hit inside the slice), Merge, and a Gain slider.
-- **Play all** plays the whole kit in order. **Undo** (Ctrl+Z) covers every edit.
-- **Keyboard:** 1–9, 0 and Q–Y play pads. ←/→ select a slice, Space plays the selected slice, S splits, Delete merges, R reverses and L loops.
+**Making chops:**
+- **Drag across** the waveform to make a chop from exactly that region. Double-click drops a chop that runs to the next hit.
+- **Chop as you listen:** Space plays from the cursor. Each tap of Enter, ✂ Chop here, or an empty pad starts a new pad at that spot and ends the previous one.
+- **Handles:** drag the selected chop's start or end handle to trim it. You hear the spot while you drag. Shift-drag inside a chop slides the whole thing.
+- **Snap:** to hits, to the beat grid (1 bar down to 1/16), to zero crossings only, or off. With "Link touching edges" on, moving an edge also moves the neighbour that touches it.
+- **Pad tools:** Duplicate, Split at hit, Delete, Sort pads by time, Clear all, and undo/redo for every edit (Ctrl+Z / Ctrl+Shift+Z).
 
-**Export options:** trim silence from each chop, and normalize each chop's volume. Both are on by default. Each chop is still capped at 5 s.
+**Per-pad sound:** One-shot, Hold (plays while held) or Loop. Reverse, choke group (pads in it cut each other off), pitch ±24 semitones, gain, attack, release, low cut and high cut. Sliders change a sounding pad live; double-click a slider to reset it. "Copy these settings to every pad" applies one pad's sound to the whole kit.
+
+**Playing:** pads are polyphonic, or switch on Mono so each pad cuts off the last, SP-1200 style. A progress bar runs across each sounding pad and every voice gets its own playhead. Keys Z X C V / A S D F / Q W E R / 1 2 3 4 lay out the pads like an MPC, with pad 1 at bottom-left. "Connect MIDI" plays pads 1–16 from notes C1–D#2 with velocity (Chrome/Edge). Other keys: ←/→ select, Shift+←/→ move the start, Alt+←/→ move the end, + / − / 0 zoom, Esc stops.
+
+**Export:** every pad marked "In the kit" is rendered with its pitch, filters, envelope and reverse baked in. Download them as a .zip of WAVs or save the kit to the library (same format as before, so the beat maker and older kits keep working). Optional trim and normalize are on by default, and each chop is still capped at 5 s.
 
 ## Comments
 

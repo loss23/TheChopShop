@@ -1,7 +1,7 @@
-import { $, esc, copy, toast } from './core.js?v=20261201g';
-import { DIR, matchDir } from './rights.js?v=20261201g';
-import { byline, onProfiles } from './profiles.js?v=20261201g';
-import { db, sub, collection, query, orderBy, limit } from './fb.js?v=20261201g';
+import { $, esc, copy, toast } from './core.js?v=20261201h';
+import { DIR, matchDir } from './rights.js?v=20261201h';
+import { byline, onProfiles } from './profiles.js?v=20261201h';
+import { db, sub, collection, query, orderBy, limit } from './fb.js?v=20261201h';
 
 const ST={'Cleared':'ok','Pre-cleared source':'ok','Clearance in progress':'warn','Not cleared — practice only':'red'};
 let flips=[];
