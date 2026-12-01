@@ -124,7 +124,13 @@ service cloud.firestore {
     match /listings/{id} {
       allow read: if true;
       allow create: if ownsNew()
-        && request.resource.data.keys().hasOnly(['title','genre','bpm','key','tags','desc','price','url','includes','rights','status','parts','dur','by','byName','at'])
+        && request.resource.data.keys().hasOnly(['title','genre','bpm','key','tags','desc','price','url','includes','rights','status','parts','dur','kind','count','format','kitRef','by','byName','at'])
+        // sample packs: non-exclusive, with a sound count, a format and optionally one of the seller's own library kits as a free demo
+        && (!('kind' in request.resource.data) || request.resource.data.kind in ['beat', 'pack'])
+        && (!('count' in request.resource.data) || (request.resource.data.count is int && request.resource.data.count >= 1 && request.resource.data.count <= 10000))
+        && (!('format' in request.resource.data) || str(request.resource.data.format, 40))
+        && (!('kitRef' in request.resource.data) || request.resource.data.kitRef == ''
+          || (str(request.resource.data.kitRef, 60) && get(/databases/$(database)/documents/packs/$(request.resource.data.kitRef)).data.by == request.auth.uid))
         && str(request.resource.data.title, 80) && request.resource.data.title.size() > 0
         && str(request.resource.data.genre, 30) && str(request.resource.data.bpm, 6) && str(request.resource.data.key, 16)
         && request.resource.data.tags is list && request.resource.data.tags.size() <= 8
@@ -164,7 +170,9 @@ service cloud.firestore {
     match /beats/{id} {
       allow read: if true;
       allow create: if ownsNew()
-        && request.resource.data.keys().hasOnly(['name','bpm','swing','kit','drums','pattern','vols','by','byName','at'])
+        && request.resource.data.keys().hasOnly(['name','bpm','swing','kit','drums','pattern','vols','song','remixOf','remixBy','remixName','by','byName','at'])
+        && (!('song' in request.resource.data) || (request.resource.data.song is string && request.resource.data.song.matches('^[ABCD]{1,32}$')))
+        && (!('remixOf' in request.resource.data) || (str(request.resource.data.remixOf, 40) && str(request.resource.data.remixBy, 128) && str(request.resource.data.remixName, 60)))
         && (!('drums' in request.resource.data) || (request.resource.data.drums is string && request.resource.data.drums.matches('^[a-z0-9]{2,12}$')))
         && str(request.resource.data.name, 60) && request.resource.data.name.size() > 0
         && request.resource.data.bpm is number && request.resource.data.bpm >= 50 && request.resource.data.bpm <= 200
@@ -332,6 +340,18 @@ service cloud.firestore {
     }
 
     // ---------- Notifications: only the recipient can read, mark read or delete them ----------
+    // ---------- Featured picks (admins only) ----------
+    match /featured/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['type','ref','title','by','byName','note','addedBy','at'])
+        && request.resource.data.type in ['flip','beat','battleentry','kit','listing','starter']
+        && str(request.resource.data.ref, 80) && str(request.resource.data.title, 80) && str(request.resource.data.by, 128)
+        && str(request.resource.data.byName, 60) && str(request.resource.data.note, 140)
+        && request.resource.data.addedBy == request.auth.uid && request.resource.data.at == request.time;
+      allow delete: if isAdmin();
+    }
+
     // ---------- Beat battles ----------
     // battles/{id}: open (anyone enters) or 1v1 (host calls out one producer, who must accept).
     // Entries close at entryEnd, voting runs until voteEnd (both epoch ms). One entry and one vote per person.
@@ -411,7 +431,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['to','from','fromName','type','text','link','read','at'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string && request.resource.data.to != request.auth.uid
-        && request.resource.data.type in ['comment', 'props', 'follow', 'answer', 'accepted', 'message', 'report', 'battle']
+        && request.resource.data.type in ['comment', 'props', 'follow', 'answer', 'accepted', 'message', 'report', 'battle', 'remix', 'featured']
         && (request.resource.data.type != 'report' || isAdmin())
         && str(request.resource.data.fromName, 60) && str(request.resource.data.text, 140)
         && str(request.resource.data.link, 200) && (request.resource.data.link == '' || request.resource.data.link.matches('^[a-z]+[.]html.*'))

@@ -1,7 +1,7 @@
 // Chop Shop starter kits: royalty-free sample chop kits shipped with the site (public/kits/, rendered by
 // tools/chopkits.py). Ids start with "cs-" so they can't clash with library kit ids. Files are FLAC: lossless
 // with no encoder delay, so chops land exactly on the step.
-import { ac, floatToPCM } from './audio.js?v=20261201k';
+import { ac, floatToPCM } from './audio.js?v=20261201l';
 
 const VER = 1;
 let manifest = null;

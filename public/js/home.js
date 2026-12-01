@@ -1,6 +1,6 @@
 // Home hero: a sliced waveform whose 8 slices are playable drum pads (click, tap or keys 1–8).
-import { $ } from './core.js?v=20261201k';
-import './profiles.js?v=20261201k';
+import { $ } from './core.js?v=20261201l';
+import './profiles.js?v=20261201l';
 
 const hs=$('#heroSvg');
 const SOUNDS=['Kick','Hat','Snare','Hat','Kick','Clap','O-hat','Rim'];
@@ -48,9 +48,9 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
 }
 
 // ---------- getting started + weekly challenge ----------
-import { STEPS, done, hidden, hide } from './progress.js?v=20261201k';
-import { db, fbOk, doc, getDoc } from './fb.js?v=20261201k';
-import { weekStart } from './votes.js?v=20261201k';
+import { STEPS, done, hidden, hide } from './progress.js?v=20261201l';
+import { db, fbOk, doc, getDoc } from './fb.js?v=20261201l';
+import { weekStart } from './votes.js?v=20261201l';
 function renderSteps(){
   const box=document.getElementById('getStarted');if(!box)return;
   const d=done(),n=STEPS.filter(([k])=>d[k]).length;
@@ -64,3 +64,25 @@ function renderSteps(){
 }
 renderSteps();document.addEventListener('cs-step',renderSteps);
 if(fbOk)getDoc(doc(db,'challenges','dg_'+weekStart().toISOString().slice(0,10))).then(s=>{if(s.exists()){const c=s.data();const t=document.getElementById('chalTitle');if(t)t.textContent=`Flip “${c.title}”${c.artist?' by '+c.artist:''}${c.year?' ('+c.year+')':''}`}}).catch(()=>{});
+
+// ---------- featured picks (admins choose them; playable ones get a live player) ----------
+import { collection, query, orderBy, limit, onSnapshot, state, onUser } from './fb.js?v=20261201l';
+import { esc } from './core.js?v=20261201l';
+import { FEAT_TYPES, featLink, playable, unfeature } from './featured.js?v=20261201l';
+let feats = [];
+function renderFeatured() {
+  const box = document.getElementById('featured'); if (!box) return;
+  box.hidden = !feats.length; if (!feats.length) return;
+  document.getElementById('featGrid').innerHTML = feats.map(f => {
+    const h = f.type === 'kit' || f.type === 'starter' ? 168 : 132;
+    const player = playable(f.type) ? `<iframe src="embed.html?t=${encodeURIComponent(f.type)}&id=${encodeURIComponent(f.ref)}" height="${h}" loading="lazy" title="${esc(f.title)}"></iframe>` : '';
+    return `<article class="featcard"><div class="row" style="justify-content:space-between"><span class="pill">${esc(FEAT_TYPES[f.type] || 'Pick')}</span>${state.admin ? `<button class="btn ghost sm" type="button" data-unfeat="${esc(f.id)}">Remove</button>` : ''}</div>
+      <h3><a href="${esc(featLink(f))}">${esc(f.title)}</a></h3>${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}${player}
+      ${!player ? `<a class="btn alt sm" href="${esc(featLink(f))}">Take a look →</a>` : ''}</article>`;
+  }).join('');
+}
+if (fbOk) {
+  onSnapshot(query(collection(db, 'featured'), orderBy('at', 'desc'), limit(6)), s => { feats = s.docs.map(d => ({ id: d.id, ...d.data() })); renderFeatured(); }, e => console.warn('featured', e?.code));
+  onUser(renderFeatured);
+  document.getElementById('featGrid')?.addEventListener('click', e => { const b = e.target.closest('[data-unfeat]'); if (b) unfeature(b.dataset.unfeat); });
+}

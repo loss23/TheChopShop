@@ -1,7 +1,7 @@
 // Social links on profiles. We store only a handle (or ID) per platform and build the real profile URL
 // ourselves, so a link can't point somewhere other than the platform it claims to be.
 // The same patterns are enforced in firestore.rules (okLinks).
-import { esc } from './core.js?v=20261201k';
+import { esc } from './core.js?v=20261201l';
 
 // id: [label, short tag, pattern for the stored value, url builder, placeholder, hosts accepted when pasting a link, path → value]
 const first = p => p.split('/').filter(Boolean)[0] || '';

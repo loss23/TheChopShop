@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261201k">
+<link rel="stylesheet" href="styles.css?v=20261201l">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,6 +31,7 @@
 <a class="l" href="crate.html"><b>Crate digging</b><em>Flip through records for something to sample</em></a>
 <a class="l" href="library.html"><b>Sample library</b><em>Chop a sample into pads, or grab a shared kit</em></a>
 <a class="l" href="similar.html"><b>Find similar sounds</b><em>Upload a sample, get the closest-sounding chops</em></a>
+<a class="l" href="keybpm.html"><b>Key &amp; BPM finder</b><em>Tempo, key and Camelot code for any track or folder</em></a>
 <a class="l" href="beats.html"><b>Beat maker</b><em>Sequence chops and drums, export WAV, MIDI or stems</em></a>
 </div></div>
 <div class="ngroup"><button class="ngbtn" type="button" aria-expanded="false">Share</button><div class="ngpanel">
@@ -64,6 +65,7 @@
 <div class="ticker" aria-hidden="true"><div class="tick-track"><div class="tick-run"><span>DIG</span><i>✦</i><span>CHOP</span><i>✦</i><span>FLIP</span><i>✦</i><span>CLEAR</span><i>✦</i><span>PROPS</span><i>✦</i><span>CHARTS</span><i>✦</i><span>KITS</span><i>✦</i><span>BEATS</span><i>✦</i><span>CRATES</span><i>✦</i><span>B-SIDES</span><i>✦</i></div><div class="tick-run"><span>DIG</span><i>✦</i><span>CHOP</span><i>✦</i><span>FLIP</span><i>✦</i><span>CLEAR</span><i>✦</i><span>PROPS</span><i>✦</i><span>CHARTS</span><i>✦</i><span>KITS</span><i>✦</i><span>BEATS</span><i>✦</i><span>CRATES</span><i>✦</i><span>B-SIDES</span><i>✦</i></div></div></div>
 
 <section class="band homenow" id="homeNow"><div class="wrap homenowgrid"><a class="chalbanner card" href="challenge.html" id="chalBanner"><span class="track" style="margin:0">WEEKLY CHALLENGE</span><b id="chalTitle">This week’s record is up</b><span class="note">Chop it, flip it, collect props. A new record every Monday.</span><span class="btn hot sm">Take the challenge →</span></a><div class="card getstarted" id="getStarted" hidden></div></div></section>
+<section class="band featband" id="featured" hidden><div class="wrap"><div class="secthead"><h2 class="h2s">Featured</h2><span class="note">Hand-picked by The Chop Shop</span></div><div class="featgrid" id="featGrid"></div></div></section>
 <section class="band" id="start"><div class="wrap">
 <div class="flowhead"><h2 style="margin:0">What do you want to do?</h2><span class="track" style="margin:0">PICK A SIDE</span></div>
 <div class="jcard three">
@@ -71,7 +73,7 @@
 <li><a href="clear.html"><span class="tno">C1</span><span class="tt"><b>How clearance works</b><em>The two copyrights, how a clearance goes, and the myths that get records pulled.</em></span><span class="tlen">GUIDE</span></a></li><li><a href="find.html"><span class="tno">C2</span><span class="tt"><b>Find owners</b><em>Look up a record’s label and publishers, then write the request email.</em></span><span class="tlen">TOOL</span></a></li><li><a href="tracker.html"><span class="tno">C3</span><span class="tt"><b>Clearance tracker</b><em>Track every request and follow-up, and make split sheets.</em></span><span class="tlen">TRACK</span></a></li><li><a href="sampleid.html"><span class="tno">C4</span><span class="tt"><b>Sample ID</b><em>Can’t place a sample? Ask the crowd to name it.</em></span><span class="tlen">ASK</span></a></li>
 </ol></div>
 <div><h2 class="side">Make <span>Dig, chop, sequence</span></h2><ol class="tracks">
-<li><a href="crate.html"><span class="tno">M1</span><span class="tt"><b>Crate digging</b><em>Flip through records, then chop them on YouTube cue pads.</em></span><span class="tlen">DIG</span></a></li><li><a href="library.html"><span class="tno">M2</span><span class="tt"><b>Sample library</b><em>Auto-chop a recording into pads, or grab a kit someone shared.</em></span><span class="tlen">CHOP</span></a></li><li><a href="beats.html"><span class="tno">M3</span><span class="tt"><b>Beat maker</b><em>Sequence drums and chops, export WAV, stems or MIDI.</em></span><span class="tlen">BEATS</span></a></li><li><a href="similar.html"><span class="tno">M4</span><span class="tt"><b>Find similar sounds</b><em>Upload a sample and get the closest-sounding chops, from the library or your own folder.</em></span><span class="tlen">MATCH</span></a></li>
+<li><a href="crate.html"><span class="tno">M1</span><span class="tt"><b>Crate digging</b><em>Flip through records, then chop them on YouTube cue pads.</em></span><span class="tlen">DIG</span></a></li><li><a href="library.html"><span class="tno">M2</span><span class="tt"><b>Sample library</b><em>Auto-chop a recording into pads, or grab a kit someone shared.</em></span><span class="tlen">CHOP</span></a></li><li><a href="beats.html"><span class="tno">M3</span><span class="tt"><b>Beat maker</b><em>Sequence drums and chops, export WAV, stems or MIDI.</em></span><span class="tlen">BEATS</span></a></li><li><a href="similar.html"><span class="tno">M4</span><span class="tt"><b>Find similar sounds</b><em>Upload a sample and get the closest-sounding chops, from the library or your own folder.</em></span><span class="tlen">MATCH</span></a></li><li><a href="keybpm.html"><span class="tno">M5</span><span class="tt"><b>Key &amp; BPM finder</b><em>Tempo, key and Camelot code for any track, or a whole folder at once.</em></span><span class="tlen">KEY</span></a></li>
 </ol></div>
 <div><h2 class="side">Share <span>Show, sell, chart</span></h2><ol class="tracks">
 <li><a href="challenge.html"><span class="tno">S1</span><span class="tt"><b>Weekly challenge</b><em>Everyone flips the same record, picked from Discogs. Most props wins.</em></span><span class="tlen">WEEKLY</span></a></li><li><a href="battles.html"><span class="tno">S2</span><span class="tt"><b>Beat battles</b><em>Start an open battle or call out one producer. 60-second beats, community vote.</em></span><span class="tlen">VS</span></a></li><li><a href="flips.html"><span class="tno">S3</span><span class="tt"><b>Flips board</b><em>Show what you made from a sample and where its clearance stands.</em></span><span class="tlen">BOARD</span></a></li><li><a href="market.html"><span class="tno">S4</span><span class="tt"><b>Beat market</b><em>Sell beats outright: one buyer, full rights, sales final.</em></span><span class="tlen">SHOP</span></a></li><li><a href="charts.html"><span class="tno">S5</span><span class="tt"><b>Charts</b><em>The week’s most-propped kits and flips, counted down.</em></span><span class="tlen">CHART</span></a></li><li><a href="visualizer.html"><span class="tno">S6</span><span class="tt"><b>Visualizer</b><em>Turn a beat into a retro video for Instagram, TikTok or YouTube.</em></span><span class="tlen">VIDEO</span></a></li>
@@ -94,16 +96,16 @@
 <div><p class="bye">Keep digging.</p><a class="logo" href="index.html"><img src="logo.svg" alt="" width="36" height="36">The Chop Shop</a><p class="note">Built for people who dig. General guidance, not legal advice. Directory links go to each company's own site; confirm contact details there.</p></div>
 <nav class="footlinks" aria-label="Site">
 <div><b>Clear</b><a href="clear.html">How clearance works</a><a href="find.html">Find owners</a><a href="tracker.html">Clearance tracker</a><a href="sampleid.html">Sample ID</a></div>
-<div><b>Make</b><a href="crate.html">Crate digging</a><a href="library.html">Sample library</a><a href="similar.html">Find similar sounds</a><a href="beats.html">Beat maker</a></div>
+<div><b>Make</b><a href="crate.html">Crate digging</a><a href="library.html">Sample library</a><a href="similar.html">Find similar sounds</a><a href="keybpm.html">Key &amp; BPM finder</a><a href="beats.html">Beat maker</a></div>
 <div><b>Share</b><a href="challenge.html">Weekly challenge</a><a href="battles.html">Beat battles</a><a href="flips.html">Flips board</a><a href="market.html">Beat market</a><a href="charts.html">Charts</a><a href="visualizer.html">Visualizer</a></div>
 <div><b>You</b><a href="profile.html">Your profile</a><a href="feed.html">Following</a><a href="saved.html">Your crates</a><a href="inbox.html">Messages</a><button class="fxtoggle" type="button" aria-pressed="true">Tape effects: on</button><button class="fxtoggle installbtn" type="button" hidden>Install the app</button></div>
 </nav>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="js/ui.js?v=20261201k"></script>
-<script type="module" src="js/vhs.js?v=20261201k"></script>
-<script type="module" src="js/motion.js?v=20261201k"></script>
-<script type="module" src="js/profiles.js?v=20261201k"></script>
-<script type="module" src="js/home.js?v=20261201k"></script>
+<script type="module" src="js/ui.js?v=20261201l"></script>
+<script type="module" src="js/vhs.js?v=20261201l"></script>
+<script type="module" src="js/motion.js?v=20261201l"></script>
+<script type="module" src="js/profiles.js?v=20261201l"></script>
+<script type="module" src="js/home.js?v=20261201l"></script>
 </body>
 </html>

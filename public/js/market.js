@@ -1,15 +1,17 @@
 // Beat market: producers sell beats outright — one buyer, full rights, sale final — with a 30-second preview.
 // Buyers pay on the seller's own checkout page (Stripe, PayPal, Gumroad, BeatStars…). The Chop Shop never handles money.
-import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201k';
-import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment } from './fb.js?v=20261201k';
-import { saveBtn } from './social.js?v=20261201k';
-import { byline, ensureProfile, onProfiles, profiles } from './profiles.js?v=20261201k';
-import { linksHTML } from './socials.js?v=20261201k';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201k';
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201k';
-import { reportBtn } from './report.js?v=20261201k';
-import { deleteListing } from './content.js?v=20261201k';
-import { analyze } from './analyze.js?v=20261201k';
+import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201l';
+import { featureBtn } from './featured.js?v=20261201l';
+import { embedBtn } from './embedcode.js?v=20261201l';
+import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment, getDocs, where } from './fb.js?v=20261201l';
+import { saveBtn } from './social.js?v=20261201l';
+import { byline, ensureProfile, onProfiles, profiles } from './profiles.js?v=20261201l';
+import { linksHTML } from './socials.js?v=20261201l';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201l';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201l';
+import { reportBtn } from './report.js?v=20261201l';
+import { deleteListing } from './content.js?v=20261201l';
+import { analyze } from './analyze.js?v=20261201l';
 
 export const PAY_RE=/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com|(www\.)?paypal\.com|paypal\.me|([a-z0-9-]+\.)?gumroad\.com|(www\.)?beatstars\.com|(www\.)?airbit\.com|payhip\.com|ko-fi\.com|(www\.)?buymeacoffee\.com|[a-z0-9-]+\.lemonsqueezy\.com|([a-z0-9-]+\.)?bandcamp\.com)(\/[^\s]*)?$/i;
 const PSR=22050,PMAX=30,PART=200000;
@@ -44,28 +46,32 @@ $('#pbarStop').addEventListener('click',stop);
 // older listings stored tiers; use the first one
 const priceOf=l=>+(l.price??l.licenses?.[0]?.price)||0;
 const urlOf=l=>{const u=l.url??l.licenses?.[0]?.url??'';return PAY_RE.test(u)?u:''};
+let kindF='beat',sellKind='beat',myKits=[];
+const kindOf=l=>l.kind==='pack'?'pack':'beat';
+document.querySelectorAll('#mKind [data-kind]').forEach(b=>b.addEventListener('click',()=>{kindF=b.dataset.kind;document.querySelectorAll('#mKind [data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
 function render(){
   const qv=$('#mQ').value.toLowerCase().trim(),g=$('#mGenre').value,mx=+$('#mMax').value||0,so=$('#mSort').value,showSold=$('#mSold').checked;
-  let list=listings.filter(l=>(showSold||l.status!=='sold')&&(!g||l.genre===g)&&(!mx||priceOf(l)<=mx)&&(!filterMine||l.by===state.uid)&&(!seller||l.by===seller)
+  let list=listings.filter(l=>(!kindF||kindOf(l)===kindF)&&(showSold||l.status!=='sold')&&(!g||l.genre===g)&&(!mx||priceOf(l)<=mx)&&(!filterMine||l.by===state.uid)&&(!seller||l.by===seller)
     &&(!qv||[l.title,l.genre,l.key,(l.tags||[]).join(' '),l.byName,l.desc].join(' ').toLowerCase().includes(qv)));
   if(so==='low')list.sort((a,b)=>priceOf(a)-priceOf(b));else if(so==='high')list.sort((a,b)=>priceOf(b)-priceOf(a));
   $('#mSeller').hidden=!seller;if(seller)$('#mSellerName').innerHTML=byline(seller)+linksHTML(profiles.get(seller)?.links,{compact:true});
-  $('#mCount').textContent=`${list.length} beat${list.length===1?'':'s'}`;
-  $('#listings').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${listings.length?'No beats match those filters.':'No beats for sale yet. List the first one below.'}</div>`;
+  $('#mCount').textContent=`${list.length} ${kindF==='pack'?`pack${list.length===1?'':'s'}`:kindF==='beat'?`beat${list.length===1?'':'s'}`:`listing${list.length===1?'':'s'}`}`;
+  $('#listings').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${listings.length?(kindF==='pack'&&!listings.some(l=>kindOf(l)==='pack')?'No sample packs yet. List the first one below.':'Nothing matches those filters.'):'Nothing for sale yet. List the first beat or pack below.'}</div>`;
   if(focusId){const el=document.getElementById('L-'+focusId);if(el){el.scrollIntoView({block:'center'});focusId=''}}
 }
 function card(l){
-  const mine=state.uid&&l.by===state.uid,canDel=mine||state.admin,sold=l.status==='sold',rl=RL[l.rights]||['Rights not stated',''],isOpen=open.has(l.id),u=urlOf(l);
+  const pk=kindOf(l)==='pack',mine=state.uid&&l.by===state.uid,canDel=mine||state.admin,sold=l.status==='sold',rl=RL[l.rights]||['Rights not stated',''],isOpen=open.has(l.id),u=urlOf(l);
   return `<article class="listing ${sold?'sold':''}" id="L-${esc(l.id)}">
-    <div class="lcover" style="--cov:${cover(l.id)}"><button class="lplay" data-play="${esc(l.id)}" aria-pressed="false" aria-label="Play preview of ${esc(l.title)}">▶</button>${sold?'<span class="stamp">SOLD</span>':''}<span class="lbpm vt">${l.bpm?esc(l.bpm)+' BPM':''}${l.key?' · '+esc(l.key):''}</span></div>
+    <div class="lcover" style="--cov:${cover(l.id)}"><button class="lplay" data-play="${esc(l.id)}" aria-pressed="false" aria-label="Play preview of ${esc(l.title)}">▶</button>${sold?`<span class="stamp">${pk?'CLOSED':'SOLD'}</span>`:''}${pk?'<span class="packtag">SAMPLE PACK</span>':''}<span class="lbpm vt">${l.bpm?esc(l.bpm)+' BPM':''}${l.key?' · '+esc(l.key):''}</span></div>
     <div class="lbody">
-      <div class="ltop"><h3>${esc(l.title)}</h3><span class="lprice">${sold?'Sold':money(priceOf(l))}</span></div>
+      <div class="ltop"><h3>${esc(l.title)}</h3><span class="lprice">${sold?(pk?'Closed':'Sold'):money(priceOf(l))}</span></div>
       <div class="note">${byline(l.by,l.byName)}${l.genre?' · '+esc(l.genre):''}</div>
-      <div class="row ltags"><span class="pill ok">Full rights · 1 buyer</span><span class="pill ${rl[1]}">${rl[0]}</span>${(l.tags||[]).slice(0,3).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div>
+      <div class="row ltags">${pk?`<span class="pill ok">Royalty-free use</span>${l.count?`<span class="pill">${esc(l.count)} sounds</span>`:''}${l.format?`<span class="pill">${esc(l.format)}</span>`:''}`:'<span class="pill ok">Full rights · 1 buyer</span>'}<span class="pill ${rl[1]}">${rl[0]}</span>${(l.tags||[]).slice(0,3).map(t=>`<span class="pill">#${esc(t)}</span>`).join('')}</div>
       ${isOpen?`<div class="licenses">${l.desc?`<p class="ldesc">${esc(l.desc)}</p>`:''}${l.includes?`<p class="ldesc"><b>Included:</b> ${esc(l.includes)}</p>`:''}
-        <p class="note paynote"><b>Full, exclusive rights to one buyer. All sales are final.</b> Once it’s bought, the beat comes off the market. You pay on the seller’s own checkout page${u?` (${esc(hostOf(u))})`:''} and the seller delivers the files. The Chop Shop doesn’t process payments.</p></div>`:''}
-      <div class="lact"><span class="row">${!sold&&u?`<a class="btn hot sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow" data-buy="${esc(l.id)}">Buy · ${money(priceOf(l))} ↗</a>`:''}<button class="btn sm alt" data-open="${esc(l.id)}" aria-expanded="${isOpen}">${isOpen?'Hide details':'Details'}</button>${commentBtn('listing',l.id)}${saveBtn('listing',l.id,l.title,'Beat for sale')}${!mine&&!sold&&fbOk?`<a class="btn alt sm" href="inbox.html?to=${encodeURIComponent(l.by)}&listing=${encodeURIComponent(l.id)}&title=${encodeURIComponent(l.title)}">Message seller</a>`:''}</span>
-        <span class="row">${mine?`<span class="note lstats" title="Only you see this">${(stats[l.id]?.views||0)} views · ${(stats[l.id]?.clicks||0)} buy clicks</span>`:''}${mine&&!sold?`<button class="btn alt sm" data-sold="${esc(l.id)}">Mark sold</button>`:''}${reportBtn('listing',l.id,l.by,l.title)}${canDel?`<button class="btn sm ghost danger" data-del="${esc(l.id)}">Delete</button>`:''}</span></div>
+        ${l.kitRef?`<p class="ldesc"><b>Free demo kit:</b> <a href="beats.html?kit=${encodeURIComponent(l.kitRef)}">try some of these sounds in the beat maker</a>.</p>`:''}
+        <p class="note paynote">${pk?'<b>Sold to any number of buyers, with royalty-free use of the sounds in your own music.</b> You can’t resell or share the sounds themselves. All sales are final.':'<b>Full, exclusive rights to one buyer. All sales are final.</b> Once it’s bought, the beat comes off the market.'} You pay on the seller’s own checkout page${u?` (${esc(hostOf(u))})`:''} and the seller delivers the files. The Chop Shop doesn’t process payments.</p></div>`:''}
+      <div class="lact"><span class="row">${embedBtn('listing',l.id,l.title)}${featureBtn('listing',l.id,l.title,l.by,l.byName)}${!sold&&u?`<a class="btn hot sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow" data-buy="${esc(l.id)}">${pk?'Buy pack':'Buy'} · ${money(priceOf(l))} ↗</a>`:''}<button class="btn sm alt" data-open="${esc(l.id)}" aria-expanded="${isOpen}">${isOpen?'Hide details':'Details'}</button>${commentBtn('listing',l.id)}${saveBtn('listing',l.id,l.title,pk?'Sample pack':'Beat for sale')}${!mine&&!sold&&fbOk?`<a class="btn alt sm" href="inbox.html?to=${encodeURIComponent(l.by)}&listing=${encodeURIComponent(l.id)}&title=${encodeURIComponent(l.title)}">Message seller</a>`:''}</span>
+        <span class="row">${mine?`<span class="note lstats" title="Only you see this">${(stats[l.id]?.views||0)} views · ${(stats[l.id]?.clicks||0)} buy clicks</span>`:''}${mine&&!sold?`<button class="btn alt sm" data-sold="${esc(l.id)}">${pk?'Close listing':'Mark sold'}</button>`:''}${reportBtn('listing',l.id,l.by,l.title)}${canDel?`<button class="btn sm ghost danger" data-del="${esc(l.id)}">Delete</button>`:''}</span></div>
       ${threadHTML('listing',l.id,l.by)}
     </div></article>`;
 }
@@ -113,20 +119,28 @@ let audition=null;$('#pPlay').addEventListener('click',()=>{if(!srcBuf)return;if
 async function renderPreview(){const dur=Math.min(PMAX,srcBuf.duration-pStart),len=Math.round(dur*PSR),oc=new OfflineAudioContext(1,len,PSR),s=oc.createBufferSource();s.buffer=srcBuf;s.connect(oc.destination);s.start(0,pStart,dur);
   const f=(await oc.startRendering()).getChannelData(0).slice();const fi=Math.round(PSR*0.02),fo=Math.min(len,Math.round(PSR*1.5));for(let i=0;i<fi;i++)f[i]*=i/fi;for(let i=0;i<fo;i++)f[len-1-i]*=i/fo;let p=0;for(const v of f)p=Math.max(p,Math.abs(v));if(p>1e-4){const g=0.9/p;for(let i=0;i<len;i++)f[i]*=g}return floatToPCM(f)}
 
+const SK={beat:{note:'Beats are sold outright: one buyer, full exclusive rights, all sales final.',drop:'Drop your beat here',dropN:'Tempo and key are detected automatically',own:'I made this beat (or co-produced it with permission) and I own all the rights I’m selling.',fin:'I’m selling full, exclusive rights to one buyer. The sale is final, and I’ll mark the beat sold as soon as it’s bought — and won’t sell or license it again.',btn:'List my beat'},
+  pack:{note:'Sample packs and kits sell to any number of buyers, who get royalty-free use of the sounds in their own music. All sales final.',drop:'Drop a demo of the pack',dropN:'A few of the sounds back to back works best (up to 30 s is used)',own:'I made every sound in this pack (or have the rights to sell them) and they contain no uncleared samples.',fin:'Buyers get royalty-free use of the sounds in their own music. Sales are final, and I’ll deliver the files through my checkout.',btn:'List my pack'}};
+function setSellKind(k){sellKind=k;const t=SK[k];document.querySelectorAll('[data-sk]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sk===k)));
+  $('#skNote').textContent=t.note;$('#pdropT').textContent=t.drop;$('#pdropN').textContent=t.dropN;$('#sOwnT').textContent=t.own;$('#sFinalT').textContent=t.fin;$('#sSubmit').textContent=t.btn;
+  document.querySelectorAll('.packonly').forEach(x=>x.hidden=k!=='pack');if(k==='pack')loadMyKits()}
+document.querySelectorAll('[data-sk]').forEach(b=>b.addEventListener('click',()=>setSellKind(b.dataset.sk)));
+async function loadMyKits(){if(!state.uid||myKits.length)return;try{const s=await getDocs(query(collection(db,'packs'),where('by','==',state.uid),limit(50)));myKits=s.docs.map(d=>({id:d.id,...d.data()}));$('#sKit').innerHTML='<option value="">None</option>'+myKits.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')}catch(e){console.warn(e)}}
 $('#sellForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#sMsg');m.textContent='';
   if(!state.me){toast('Sign in to sell beats');signIn();return}if(!await ensureProfile()){m.textContent=state.banned?'Your account has been suspended from posting.':'Pick a username first.';return}
   if(!srcBuf){m.textContent='Add a preview file first.';return}
-  const title=$('#sTitle').value.trim().slice(0,80);if(!title){m.textContent='Give the beat a title.';return}
+  const title=$('#sTitle').value.trim().slice(0,80);if(!title){m.textContent=`Give the ${sellKind==='pack'?'pack':'beat'} a title.`;return}
   const price=Math.round((+$('#sPrice').value||0)*100)/100,url=$('#sUrl').value.trim().slice(0,300),includes=$('#sIncludes').value.trim().slice(0,200);
-  if(!(price>0&&price<=100000)){m.textContent='Set a price for the beat.';return}
+  if(!(price>0&&price<=100000)){m.textContent=`Set a price for the ${sellKind==='pack'?'pack':'beat'}.`;return}
+  const count=Math.round(+$('#sCount').value||0);if(sellKind==='pack'&&!(count>=1&&count<=10000)){m.textContent='Say how many sounds are in the pack.';return}
   if(!PAY_RE.test(url)){m.textContent='The checkout link must be a Stripe, PayPal, Gumroad, BeatStars, Airbit, Payhip, Ko-fi, Buy Me a Coffee, Lemon Squeezy or Bandcamp link.';return}
   if(!$('#sOwn').checked||!$('#sNoUncleared').checked||!$('#sFinal').checked){m.textContent='Confirm all three boxes before listing.';return}
   const btn=$('#sSubmit');btn.disabled=true;
   try{m.textContent='Encoding the preview…';const pcm=await renderPreview();const id='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const parts=Math.ceil(pcm.length/PART);
     for(let i=0;i<parts;i++){m.textContent=`Uploading preview ${i+1} of ${parts}…`;await setDoc(doc(db,'listingaudio',`${id}-${i}`),{b64:toB64(pcm.slice(i*PART,(i+1)*PART)),sr:PSR,part:i,listing:id,by:state.uid})}
     await setDoc(doc(db,'listings',id),{title,genre:$('#sGenre').value,bpm:$('#sBpm').value.trim().slice(0,6),key:$('#sKey').value.trim().slice(0,16),tags:$('#sTags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean).slice(0,8).map(t=>t.slice(0,24)),
-      desc:$('#sDesc').value.trim().slice(0,1000),price,url,includes,rights:$('#sRights').value,status:'available',parts,dur:Math.round(pcm.length/PSR*10)/10,by:state.uid,byName:(state.me.displayName||'').slice(0,60),at:serverTimestamp()});
-    m.textContent='';toast('Your beat is live');$('#sellForm').reset();srcBuf=null;mono=null;$('#pWave').hidden=true;$('#pInfo').textContent='';
+      desc:$('#sDesc').value.trim().slice(0,1000),price,url,includes,rights:$('#sRights').value,status:'available',parts,...(sellKind==='pack'?{kind:'pack',count,format:$('#sFormat').value.trim().slice(0,40),kitRef:$('#sKit').value}:{}),dur:Math.round(pcm.length/PSR*10)/10,by:state.uid,byName:(state.me.displayName||'').slice(0,60),at:serverTimestamp()});
+    m.textContent='';toast(sellKind==='pack'?'Your pack is live':'Your beat is live');if(sellKind==='pack'){kindF='pack';document.querySelectorAll('#mKind [data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.kind==='pack')))}$('#sellForm').reset();srcBuf=null;mono=null;$('#pWave').hidden=true;$('#pInfo').textContent='';
     open.add(id);focusId=id;document.querySelector('#browse').scrollIntoView({behavior:'smooth'})}
   catch(x){console.error(x);m.textContent=x?.code==='resource-exhausted'?'The database quota is used up for today — try again tomorrow.':'Couldn’t list the beat ('+(x?.code||'error')+').'}
   btn.disabled=false});

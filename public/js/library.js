@@ -1,15 +1,17 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201k';
-import { saveBtn } from './social.js?v=20261201k';
-import { takeHandoff } from './handoff.js?v=20261201k';
-import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261201k';
-import { reportBtn } from './report.js?v=20261201k';
-import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261201k';
-import { byline, onProfiles } from './profiles.js?v=20261201k';
-import { deleteKit } from './content.js?v=20261201k';
-import { db, fbOk, state, onUser, sub, canDelete, collection, query, orderBy, limit } from './fb.js?v=20261201k';
-import { playBuf, wav, zip, getChop } from './audio.js?v=20261201k';
-import { loadFile as load } from './chopper.js?v=20261201k';
-import { starterKits, starterChop, pcmOf, LICENSE } from './starterkits.js?v=20261201k';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201l';
+import { featureBtn } from './featured.js?v=20261201l';
+import { embedBtn } from './embedcode.js?v=20261201l';
+import { saveBtn } from './social.js?v=20261201l';
+import { takeHandoff } from './handoff.js?v=20261201l';
+import { voteBtn, onVotes, counts, weekStart } from './votes.js?v=20261201l';
+import { reportBtn } from './report.js?v=20261201l';
+import { $, esc, toast, PADC, flash, ms, download } from './core.js?v=20261201l';
+import { byline, onProfiles } from './profiles.js?v=20261201l';
+import { deleteKit } from './content.js?v=20261201l';
+import { db, fbOk, state, onUser, sub, canDelete, collection, query, orderBy, limit } from './fb.js?v=20261201l';
+import { playBuf, wav, zip, getChop } from './audio.js?v=20261201l';
+import { loadFile as load } from './chopper.js?v=20261201l';
+import { starterKits, starterChop, pcmOf, LICENSE } from './starterkits.js?v=20261201l';
 
 let packs=[];
 /* ---------- library ---------- */
@@ -22,7 +24,7 @@ function renderPacks(){if(!fbOk)return;const uid=state.uid;const q=$('#libQ').va
  <div class="pads">${ch.map((c,i)=>`<button class="pad" data-c="${esc(c.id)}" style="background:${PADC[i%8]}" aria-label="Play chop ${i+1}">${i+1}<small>${esc(c.d)}s</small></button>`).join('')}</div>
  ${(p.tags||[]).length?`<div class="meta tags">${(p.tags||[]).map(t=>'#'+esc(t)).join(' ')}</div>`:''}
  <div class="packby"><span class="meta">${byline(p.by,p.byName)}</span><span class="meta">${new Date(ms(p.at)).toLocaleDateString()}</span></div>
- <div class="packact"><span class="row">${voteBtn(p)}${commentBtn('kit',p.id)}${saveBtn('kit',p.id,p.name,`Kit · ${(p.chops||[]).length} chops`)}</span><span class="row"><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(p.id)}">Make a beat</a><button class="btn sm" data-dl="${esc(p.id)}" title="Download all chops as a .zip of WAVs">↓ .zip</button></span></div>
+ <div class="packact"><span class="row">${voteBtn(p)}${commentBtn('kit',p.id)}${saveBtn('kit',p.id,p.name,`Kit · ${(p.chops||[]).length} chops`)}</span><span class="row">${embedBtn('kit',p.id,p.name)}${featureBtn('kit',p.id,p.name,p.by,p.byName)}<a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(p.id)}">Make a beat</a><button class="btn sm" data-dl="${esc(p.id)}" title="Download all chops as a .zip of WAVs">↓ .zip</button></span></div>
  <div class="packmore">${reportBtn('kit',p.id,p.by,p.name)}${canDelete(p.by)?`<button class="btn sm ghost danger" data-del="${esc(p.id)}">Delete</button>`:''}</div>${threadHTML('kit',p.id,p.by)}</article>`}).join(''):`<div class="empty">${packs.length?'No kits match that search.':'No kits yet. Chop something above and save the first one.'}</div>`}
 {const q0=new URLSearchParams(location.search).get('q');if(q0)$('#libQ').value=q0.slice(0,60)}
 $('#libQ').addEventListener('input',renderPacks);$('#libR').addEventListener('change',renderPacks);$('#libS').addEventListener('change',renderPacks);
@@ -51,7 +53,7 @@ function renderStarters(){
   <div class="meta">${esc(k.key)} · ${k.chops.length} chops · ${esc(k.blurb)}</div>
   <div class="spads">${k.chops.map((c,i)=>`<button class="pad" data-sk="${esc(k.id)}" data-si="${i}" style="background:${PADC[i%8]}" title="${esc(c.name)} · ${c.d}s"><b>${i+1}</b><small>${esc(c.name)}</small></button>`).join('')}</div>
   <div class="meta tags">${(k.tags||[]).map(t=>'#'+esc(t)).join(' ')}</div>
-  <div class="packact"><span class="meta">By The Chop Shop</span><span class="row"><a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(k.id)}">Make a beat</a><button class="btn sm" data-sdl="${esc(k.id)}" title="Download all chops as a .zip of WAVs">↓ .zip</button></span></div></article>`).join('');
+  <div class="packact"><span class="meta">By The Chop Shop</span><span class="row">${embedBtn('starter',k.id,k.name)}<a class="btn alt sm" href="beats.html?kit=${encodeURIComponent(k.id)}">Make a beat</a><button class="btn sm" data-sdl="${esc(k.id)}" title="Download all chops as a .zip of WAVs">↓ .zip</button></span></div></article>`).join('');
 }
 starterKits().then(k=>{starters=k;renderStarters()}).catch(()=>{$('#starters').innerHTML='<div class="empty">The starter kits couldn’t load. Check your connection and refresh.</div>'});
 $('#starters').addEventListener('click',async e=>{

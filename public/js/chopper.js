@@ -1,13 +1,14 @@
 // Chopper: free chops (every pad has its own start and end), chop-as-you-listen, polyphonic pads with
 // per-pad sound settings (play mode, choke, pitch, gain, attack/release, filters, reverse), snapping,
 // scrub-while-dragging, undo/redo, keyboard + MIDI pads, and kit export with all settings baked in.
-import { $, esc, toast, PADC, download } from './core.js?v=20261201k';
-import { db, state, needSignIn, doc, setDoc, serverTimestamp } from './fb.js?v=20261201k';
-import { ensureProfile } from './profiles.js?v=20261201k';
-import { markStep } from './progress.js?v=20261201k';
-import { ac, toB64, wav, zip, floatToPCM, SR, MAXS } from './audio.js?v=20261201k';
-import { fingerprint as soundPrint, monoOfPCM } from './simfeat.js?v=20261201k';
-import { putHandoff } from './handoff.js?v=20261201k';
+import { $, esc, toast, PADC, download } from './core.js?v=20261201l';
+import { db, state, needSignIn, doc, setDoc, serverTimestamp } from './fb.js?v=20261201l';
+import { ensureProfile } from './profiles.js?v=20261201l';
+import { markStep } from './progress.js?v=20261201l';
+import { ac, toB64, wav, zip, floatToPCM, SR, MAXS } from './audio.js?v=20261201l';
+import { fingerprint as soundPrint, monoOfPCM } from './simfeat.js?v=20261201l';
+import { putHandoff } from './handoff.js?v=20261201l';
+import { detectKey, monoAt } from './keybpm.js?v=20261201l';
 
 const MAXP = 16;
 // 4x4 keyboard like an MPC: bottom row Z X C V = pads 1-4 … top row 1 2 3 4 = pads 13-16
@@ -48,6 +49,8 @@ export async function loadFile(f) {
   view = [0, dur()]; cursor = 0; undoSt = []; redoSt = []; analyze();
   const bpm = detectBPM(); if (bpm) { $('#gBpm').value = bpm; if (!$('#kBpm').value) $('#kBpm').value = String(Math.round(bpm)); }
   ovBase = null; autoChop();
+  // key, for the kit form (and the file line)
+  setTimeout(() => { try { const k = detectKey(monoAt(src, 90)); if (k.confidence >= 0.3) { if (!$('#kKey').value) $('#kKey').value = k.key; $('#fileInfo').textContent += ` · key ${k.long} (${k.camelot})`; } } catch (e) { console.warn(e); } }, 50);
 }
 
 // ---------- analysis: onset novelty (high-passed energy flux) ----------
@@ -828,6 +831,18 @@ async function renderChop(i, { trim, norm }) {
 const kitIdx = () => chops.map((c, i) => c.o.keep ? i : -1).filter(i => i >= 0);
 const expOpts = () => ({ trim: $('#xTrim').checked, norm: $('#xNorm').checked });
 
+// one click: the kit's pads (with their sound settings) straight into the beat maker, in a new tab
+$('#cSend').addEventListener('click', async () => {
+  if (!src) return; const idx = kitIdx().slice(0, 8); if (!idx.length) { toast('Put at least one pad in the kit'); return; }
+  const w = window.open('', '_blank'), b = $('#cSend'); b.disabled = true;
+  try {
+    const chops = [];
+    for (const [n, i] of idx.entries()) { b.textContent = `Rendering ${n + 1}/${idx.length}…`; chops.push({ name: `Pad ${i + 1}`, blob: new Blob([wav(await renderChop(i, expOpts()), SR)], { type: 'audio/wav' }) }); }
+    await putHandoff({ chops }, fileLabel.replace(/\.[^.]+$/, '').slice(0, 40));
+    if (w) w.location = 'beats.html?from=chopper'; else location.href = 'beats.html?from=chopper';
+  } catch (e) { console.error(e); w?.close(); toast('Couldn’t send the chops'); }
+  b.disabled = false; b.textContent = 'Send to beat maker ↗';
+});
 $('#cZip').addEventListener('click', async () => {
   if (!src) return; const idx = kitIdx(); if (!idx.length) { toast('Put at least one pad in the kit'); return; }
   const b = $('#cZip'); b.disabled = true;

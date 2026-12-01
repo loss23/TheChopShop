@@ -1,11 +1,12 @@
-import { reportBtn } from './report.js?v=20261201k';
-import { saveBtn, myName } from './social.js?v=20261201k';
-import { notify } from './notify.js?v=20261201k';
-import { markStep } from './progress.js?v=20261201k';
-import { $, esc, safeUrl, toast, ms } from './core.js?v=20261201k';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201k';
-import { deleteFlip } from './content.js?v=20261201k';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201k';
+import { reportBtn } from './report.js?v=20261201l';
+import { featureBtn } from './featured.js?v=20261201l';
+import { saveBtn, myName } from './social.js?v=20261201l';
+import { notify } from './notify.js?v=20261201l';
+import { markStep } from './progress.js?v=20261201l';
+import { $, esc, safeUrl, toast, ms } from './core.js?v=20261201l';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201l';
+import { deleteFlip } from './content.js?v=20261201l';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201l';
 
 let flips=[],props=[];
 /* ---------- flips ---------- */
@@ -23,7 +24,7 @@ function renderFlips(){if(!fbOk)return;const uid=state.uid;const q=$('#flipQ').v
  $('#flipList').innerHTML=list.length?list.map(f=>{const u=safeUrl(f.link);return `<article class="flip" id="flip-${esc(f.id)}"><div class="top"><h3 style="margin:0">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.title)}</a>`:esc(f.title)}</h3><span class="row">${f.challenge?'<a class="pill" href="challenge.html">Weekly challenge</a>':''}<span class="pill ${ST[f.status]||''}">${esc(f.status)}</span></span></div>
  <div class="note">${esc(f.type)} of <b>${esc(f.sample)}</b>${f.bpm?' · '+esc(f.bpm):''}</div>
  ${f.how?`<p style="margin:0">${esc(f.how)}</p>`:''}${f.rights?`<div class="status"><b>Rights notes:</b> ${esc(f.rights)}</div>`:''}
- <div class="row" style="justify-content:space-between"><span class="note">${byline(f.by,f.byName)} · ${new Date(ms(f.at)).toLocaleDateString()}</span><span class="row"><button class="btn ${mine[f.id]?'':'alt'} sm" data-prop="${esc(f.id)}" aria-pressed="${!!mine[f.id]}">Props ${cnt[f.id]||0}</button>${saveBtn('flip',f.id,f.title,f.sample)}<a class="btn alt sm" href="find.html?song=${encodeURIComponent(f.sample||'')}">Find owners</a>${reportBtn('flip',f.id,f.by,f.title)}${canDelete(f.by)?`<button class="btn alt sm danger" data-fdel="${esc(f.id)}">Delete</button>`:''}</span></div></article>`}).join(''):`<div class="empty">${flips.length?'No flips match that search.':'No flips yet — post the first one.'}</div>`}
+ <div class="row" style="justify-content:space-between"><span class="note">${byline(f.by,f.byName)} · ${new Date(ms(f.at)).toLocaleDateString()}</span><span class="row"><button class="btn ${mine[f.id]?'':'alt'} sm" data-prop="${esc(f.id)}" aria-pressed="${!!mine[f.id]}">Props ${cnt[f.id]||0}</button>${saveBtn('flip',f.id,f.title,f.sample)}<a class="btn alt sm" href="find.html?song=${encodeURIComponent(f.sample||'')}">Find owners</a>${featureBtn('flip',f.id,f.title,f.by,f.byName)}${reportBtn('flip',f.id,f.by,f.title)}${canDelete(f.by)?`<button class="btn alt sm danger" data-fdel="${esc(f.id)}">Delete</button>`:''}</span></div></article>`}).join(''):`<div class="empty">${flips.length?'No flips match that search.':'No flips yet — post the first one.'}</div>`}
 {const q0=new URLSearchParams(location.search).get('q');if(q0)$('#flipQ').value=q0.slice(0,80)}
 $('#flipQ').addEventListener('input',renderFlips);$('#flipSort').addEventListener('change',renderFlips);
 $('#flipList').addEventListener('click',async e=>{const p=e.target.closest('[data-prop]'),d=e.target.closest('[data-fdel]');

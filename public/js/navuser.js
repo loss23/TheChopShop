@@ -1,10 +1,10 @@
 // The right side of the top bar: Sign in, or the notification bell + your account menu.
-import { $, esc } from './core.js?v=20261201k';
-import { fbOk, state, onUser, signIn, signOutUser } from './fb.js?v=20261201k';
-import { avatar, myProfile, onProfiles } from './profiles.js?v=20261201k';
-import { onNotifs, unreadCount, bellList, markAllRead } from './notify.js?v=20261201k';
-import { onSocial, unreadMsgs } from './social.js?v=20261201k';
-import { markStep } from './progress.js?v=20261201k';
+import { $, esc } from './core.js?v=20261201l';
+import { fbOk, state, onUser, signIn, signOutUser } from './fb.js?v=20261201l';
+import { avatar, myProfile, onProfiles } from './profiles.js?v=20261201l';
+import { onNotifs, unreadCount, bellList, markAllRead } from './notify.js?v=20261201l';
+import { onSocial, unreadMsgs } from './social.js?v=20261201l';
+import { markStep } from './progress.js?v=20261201l';
 
 const BELL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.5 15a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 

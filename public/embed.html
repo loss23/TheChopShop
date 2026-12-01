@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Chop Shop player</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Work+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<base target="_blank">
+<style>
+:root{--bg:#24150b;--card:#2f1c0f;--line:#4a3220;--cream:#fff7e8;--text:#e8d7bd;--mute:#b89a78;--yel:#e8a628;--red:#e0532f;--pc:#e8a628}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:transparent}
+body{font:14px/1.35 'Work Sans',system-ui,sans-serif;color:var(--text)}
+.pl{height:100%;min-height:118px;display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,var(--card),var(--bg));border:1px solid var(--line);overflow:hidden}
+.pl.pads{grid-template-columns:1fr;align-content:start}
+.play{width:62px;height:62px;border-radius:14px;border:0;background:var(--yel);color:#2a190e;font-size:24px;cursor:pointer;grid-row:span 2;display:grid;place-items:center}
+.play:disabled{opacity:.6;cursor:progress}.play:focus-visible,.pad:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+.top{display:flex;gap:10px;justify-content:space-between;align-items:baseline;min-width:0}
+.ti{min-width:0}.ti b{display:block;color:var(--cream);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ti span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand{flex:0 0 auto;font:400 17px VT323,monospace;color:var(--yel);text-decoration:none;letter-spacing:.03em}.brand:hover{color:var(--cream)}
+.wave{position:relative;height:42px;cursor:pointer;display:flex;align-items:center;gap:2px}
+.wave i{flex:1;min-width:1px;border-radius:2px;background:var(--line)}.wave i.done{background:var(--yel)}
+.meta{display:flex;justify-content:space-between;font:400 15px VT323,monospace;color:var(--mute)}
+.padgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+@media (max-width:440px){.padgrid{grid-template-columns:repeat(4,1fr)}}
+.pad{height:44px;border-radius:9px;border:0;background:var(--pc);color:#2a190e;font:700 11px 'Work Sans',sans-serif;cursor:pointer;padding:4px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.pad b{font:400 18px/1 VT323,monospace}.pad span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pad.hit{filter:brightness(1.25)}
+@media (max-width:440px){.brand{font-size:0}.brand::after{content:"↗";font-size:20px}.play{width:52px;height:52px}}
+.err{padding:18px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="app" class="err">Loading…</div>
+<script type="module" src="js/embed.js?v=20261201l"></script>
+</body>
+</html>

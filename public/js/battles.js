@@ -1,14 +1,16 @@
 // Beat battles. Open battles: anyone enters until entries close, then the community votes. 1v1 callouts:
 // the host names one producer, who has to accept. Entries are 60-second clips stored like market previews
 // (22 kHz mono PCM split across battleaudio docs), volume-matched so the loudest beat doesn't win by default.
-import { $, esc, safeUrl, toast, modal, ms } from './core.js?v=20261201k';
-import { db, fbOk, state, onUser, signIn, canDelete, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201k';
-import { byline, onProfiles, ensureProfile, handleOf, HANDLE } from './profiles.js?v=20261201k';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201k';
-import { reportBtn } from './report.js?v=20261201k';
-import { notify } from './notify.js?v=20261201k';
-import { deleteBattle, deleteBattleEntry } from './content.js?v=20261201k';
-import { starterKits } from './starterkits.js?v=20261201k';
+import { $, esc, safeUrl, toast, modal, ms } from './core.js?v=20261201l';
+import { featureBtn } from './featured.js?v=20261201l';
+import { embedBtn } from './embedcode.js?v=20261201l';
+import { db, fbOk, state, onUser, signIn, canDelete, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201l';
+import { byline, onProfiles, ensureProfile, handleOf, HANDLE } from './profiles.js?v=20261201l';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201l';
+import { reportBtn } from './report.js?v=20261201l';
+import { notify } from './notify.js?v=20261201l';
+import { deleteBattle, deleteBattleEntry } from './content.js?v=20261201l';
+import { starterKits } from './starterkits.js?v=20261201l';
 
 const SR = 22050, CLIP = 60, PART = 200000, DAY = 86400000, HOUR = 3600000;
 let battles = [], allEntries = [], entries = [], votes = [], openId = null, unsubDetail = [], tab = 'live';
@@ -92,7 +94,7 @@ function renderDetail() {
       <div class="beact">
         ${p === 'voting' ? (isMine ? '<span class="note">Can’t vote for yourself</span>' : `<button class="btn sm ${voted ? '' : 'alt'}" type="button" data-vote="${esc(e.by)}" aria-pressed="${!!voted}">${voted ? '✓ Your vote' : 'Vote'}</button>`) : ''}
         ${p === 'done' || (!b.blind && p === 'voting') ? `<span class="bvotes"><b>${t}</b> ${t === 1 ? 'vote' : 'votes'}</span>` : ''}
-        ${reportBtn('battleentry', e.id, e.by, e.title)}
+        ${p === 'voting' || p === 'done' ? embedBtn('battleentry', e.id, e.title) : ''}${p === 'done' ? featureBtn('battleentry', e.id, e.title, e.by, e.byName) : ''}${reportBtn('battleentry', e.id, e.by, e.title)}
         ${(isMine && p === 'entries') || canDelete(b.by) || canDelete(e.by) && !isMine ? `<button class="btn sm ghost danger" type="button" data-del-entry="${esc(e.id)}">Delete</button>` : ''}
       </div></article>`;
   };

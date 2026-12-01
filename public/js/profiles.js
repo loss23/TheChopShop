@@ -1,8 +1,8 @@
 // User profiles: unique @username, display name, profile picture, and the verified-seller badge.
 // The nav user area (bell, menu) lives in navuser.js.
-import { $, esc, toast, modal, PADC } from './core.js?v=20261201k';
-import { linksEditor } from './socials.js?v=20261201k';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from './fb.js?v=20261201k';
+import { $, esc, toast, modal, PADC } from './core.js?v=20261201l';
+import { linksEditor } from './socials.js?v=20261201l';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from './fb.js?v=20261201l';
 
 export const profiles=new Map();
 let loaded=false;const subs=new Set();

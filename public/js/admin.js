@@ -1,11 +1,11 @@
 // Admin page: report queue, all user content, users (ban / reset profile / admin role).
-import { notify } from './notify.js?v=20261201k';
-import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261201k';
-import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201k';
-import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261201k';
-import { deleteKit, deleteFlip, deleteBeat, deleteListing, deleteBattle, deleteBattleEntry } from './content.js?v=20261201k';
-import { getChop, playBuf } from './audio.js?v=20261201k';
-import { REASONS } from './report.js?v=20261201k';
+import { notify } from './notify.js?v=20261201l';
+import { $, esc, toast, ms, modal, confirmDialog, PADC } from './core.js?v=20261201l';
+import { db, fbOk, state, onUser, signIn, collection, doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp } from './fb.js?v=20261201l';
+import { profiles, onProfiles, avatar, byline, handleOf } from './profiles.js?v=20261201l';
+import { deleteKit, deleteFlip, deleteBeat, deleteListing, deleteBattle, deleteBattleEntry } from './content.js?v=20261201l';
+import { getChop, playBuf } from './audio.js?v=20261201l';
+import { REASONS } from './report.js?v=20261201l';
 
 const REASON=Object.fromEntries(REASONS);
 const TYPE_LABEL={kit:'Kit',flip:'Flip',beat:'Beat',listing:'Listing',user:'Profile',idrequest:'Sample ID request',battle:'Beat battle',battleentry:'Battle entry'};

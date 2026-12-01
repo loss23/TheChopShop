@@ -1,5 +1,5 @@
 // Audio helpers: playback, PCM encode/decode, WAV + ZIP writers, chop loading.
-import { db, doc, getDoc } from './fb.js?v=20261201k';
+import { db, doc, getDoc } from './fb.js?v=20261201l';
 let AC=null;
 export const ac=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
 export const SR=44100,MAXS=5;
