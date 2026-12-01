@@ -1,10 +1,10 @@
 // Messages between buyers and sellers about beats on the market.
 // msgs/<id> = {from, to, listing, listingTitle, text, read, at}. Only the two people in a conversation can read it.
-import { $, esc, toast, ms } from './core.js?v=20261201l';
-import { db, fbOk, state, onUser, signIn, collection, doc, addDoc, onSnapshot, query, where, serverTimestamp, writeBatch } from './fb.js?v=20261201l';
-import { avatar, handleOf, byline, onProfiles, ensureProfile } from './profiles.js?v=20261201l';
-import { notify } from './notify.js?v=20261201l';
-import { myName } from './social.js?v=20261201l';
+import { $, esc, toast, ms } from './core.js?v=20261201m';
+import { db, fbOk, state, onUser, signIn, collection, doc, addDoc, onSnapshot, query, where, serverTimestamp, writeBatch } from './fb.js?v=20261201m';
+import { avatar, handleOf, byline, onProfiles, ensureProfile } from './profiles.js?v=20261201m';
+import { notify } from './notify.js?v=20261201m';
+import { myName } from './social.js?v=20261201m';
 
 const box = $('#inbox');
 let inMsgs = [], outMsgs = [], active = null, unsubs = [], draft = '';

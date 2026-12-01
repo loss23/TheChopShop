@@ -1,7 +1,7 @@
 // Beat engine shared by the beat maker and the embed player: pattern encoding, swing timing, pitched
 // triggering and offline rendering. A beat has up to 4 patterns (A-D) of 16 steps; a step is null (off) or a
 // pitch in semitones (0 = as recorded). Chop rows play pitched; drum rows ignore pitch.
-import { playDrum } from './drumkits.js?v=20261201l';
+import { playDrum } from './drumkits.js?v=20261201m';
 
 export const STEPS = 16, NPAT = 4, LETTERS = 'ABCD';
 export const blankPat = () => Array(STEPS).fill(null);

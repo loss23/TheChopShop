@@ -1,6 +1,6 @@
 // YouTube chopper: chop a record inside YouTube's official embedded player, Samplette-style.
 // Cues are timestamps: pads jump the player to them. The audio stays on YouTube — nothing is downloaded or recorded.
-import { esc, toast, copy } from './core.js?v=20261201l';
+import { esc, toast, copy } from './core.js?v=20261201m';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', 'q', 'w', 'e', 'r', 't', 'y', 'u', 'i'];
 const PADC = ['#e2621b', '#e8a628', '#c84a17', '#9aa33e', '#d9822b', '#c9a27a', '#e5c062', '#b4431a'];

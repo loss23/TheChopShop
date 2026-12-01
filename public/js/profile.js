@@ -1,15 +1,16 @@
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201l';
-import { followBtn, onSocial } from './social.js?v=20261201l';
-import { reportBtn } from './report.js?v=20261201l';
-import { linksHTML } from './socials.js?v=20261201l';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201m';
+import { followBtn, onSocial } from './social.js?v=20261201m';
+import { reportBtn } from './report.js?v=20261201m';
+import { linksHTML } from './socials.js?v=20261201m';
 // Profile page: profile.html (you) or profile.html?u=<uid> (anyone). Lists their kits, flips and beats.
-import { $, esc, ms } from './core.js?v=20261201l';
-import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot } from './fb.js?v=20261201l';
-import { profiles, onProfiles, avatar, editProfile, isVerified } from './profiles.js?v=20261201l';
-import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261201l';
+import { $, esc, ms } from './core.js?v=20261201m';
+import { db, fbOk, state, onUser, signIn, signOutUser, canDelete, collection, query, where, onSnapshot, getDocs, getDoc, doc, limit } from './fb.js?v=20261201m';
+import { battlePhase, battleWinners, bracket } from './battlestats.js?v=20261201m';
+import { profiles, onProfiles, avatar, editProfile, isVerified } from './profiles.js?v=20261201m';
+import { deleteKit, deleteFlip, deleteBeat } from './content.js?v=20261201m';
 
 const param=new URLSearchParams(location.search).get('u');
-let uid=null,kits=[],flips=[],beats=[],followers=0,followingN=0,solved=0,unsubs=[];
+let uid=null,kits=[],flips=[],beats=[],followers=0,followingN=0,solved=0,unsubs=[],bstats=null;
 const date=v=>new Date(ms(v)).toLocaleDateString();
 
 function watch(){
@@ -22,10 +23,27 @@ function watch(){
     n(query(collection(db,'follows'),where('target','==',uid)),v=>followers=v);
     n(query(collection(db,'follows'),where('by','==',uid)),v=>followingN=v);
     n(query(collection(db,'idrequests'),where('solvedBy','==',uid)),v=>solved=v);
+    bstats=null;loadBattleStats(uid);
   }
   render();
 }
 
+// battle wins and tournament titles, worked out from entries + votes (recent ones only, cached for 10 minutes)
+async function loadBattleStats(u){
+  const key='bstats:'+u;try{const c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&Date.now()-c.at<600000){bstats=c;render();return}}catch{}
+  const out={wins:0,battles:0,titles:0,tours:0,at:Date.now()};
+  try{
+    const mine=await getDocs(query(collection(db,'battleentries'),where('by','==',u),limit(40)));const ids=[...new Set(mine.docs.map(d=>d.data().battle))].slice(0,12);out.battles=new Set(mine.docs.map(d=>d.data().battle)).size;
+    for(const id of ids){const b=await getDoc(doc(db,'battles',id));if(!b.exists()||battlePhase(b.data())!=='done')continue;
+      const [es,vs]=await Promise.all([getDocs(query(collection(db,'battleentries'),where('battle','==',id))),getDocs(query(collection(db,'battlevotes'),where('battle','==',id)))]);
+      if(battleWinners(es.docs.map(d=>d.data()),vs.docs.map(d=>d.data())).includes(u))out.wins++}
+    const su=await getDocs(query(collection(db,'tsignups'),where('by','==',u),limit(20)));const tids=[...new Set(su.docs.map(d=>d.data().t))];out.tours=tids.length;
+    for(const id of tids.slice(0,6)){const t=await getDoc(doc(db,'tournaments',id));if(!t.exists())continue;const T={id,...t.data()};
+      const q=c=>getDocs(query(collection(db,c),where('t','==',id)));const [a,b2,c2]=await Promise.all([q('tsignups'),q('tentries'),q('tvotes')]);
+      if(bracket(T,a.docs.map(d=>d.data()),b2.docs.map(d=>d.data()),c2.docs.map(d=>d.data())).champion===u)out.titles++}
+  }catch(e){console.warn('battle stats',e)}
+  if(u!==uid)return;bstats=out;try{sessionStorage.setItem(key,JSON.stringify(out))}catch{}render();
+}
 const section=(title,items,empty,row)=>`<section class="psec"><h2 class="h2s">${title} <span class="count">${items.length}</span></h2>${items.length?`<div class="plist">${items.map(row).join('')}</div>`:`<div class="empty">${empty}</div>`}</section>`;
 
 function render(){
@@ -38,7 +56,7 @@ function render(){
   box.innerHTML=`<div class="phead">
       ${avatar(uid,p.name||fallback,'xl')}
       <div class="pinfo"><h2>${p.username?'@'+esc(p.username):esc(fallback||'Unnamed producer')}${isVerified(uid)?' <span class="vbadge" title="Verified seller" aria-label="Verified seller">✓</span>':''}</h2>${p.name?`<p class="pname">${esc(p.name)}</p>`:''}
-        <div class="row stats"><span><b>${kits.length}</b> kits</span><span><b>${flips.length}</b> flips</span><span><b>${beats.length}</b> beats</span><span><b>${followers}</b> followers</span><span><b>${followingN}</b> following</span>${solved?`<span title="Sample IDs they named correctly"><b>${solved}</b> IDs solved</span>`:''}</div>${linksHTML(p.links)||(mine?'<p class="note" style="margin:10px 0 0">Add your Instagram, YouTube, SoundCloud and more with <b>Edit profile</b>.</p>':'')}</div>
+        <div class="row stats"><span><b>${kits.length}</b> kits</span><span><b>${flips.length}</b> flips</span><span><b>${beats.length}</b> beats</span><span><b>${followers}</b> followers</span><span><b>${followingN}</b> following</span>${bstats&&(bstats.battles||bstats.tours)?`<span title="Beat battles won / entered"><b>${bstats.wins}</b> battle win${bstats.wins===1?'':'s'}</span>${bstats.titles?`<span title="Tournament titles"><b>${bstats.titles}</b> title${bstats.titles===1?'':'s'} ★</span>`:''}`:''}${solved?`<span title="Sample IDs they named correctly"><b>${solved}</b> IDs solved</span>`:''}</div>${linksHTML(p.links)||(mine?'<p class="note" style="margin:10px 0 0">Add your Instagram, YouTube, SoundCloud and more with <b>Edit profile</b>.</p>':'')}</div>
       ${mine?`<div class="row pact"><button class="btn" id="pEdit" type="button">Edit profile</button><a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">My beats for sale</a><button class="btn alt" id="pOut" type="button">Sign out</button></div>`:`<div class="row pact">${followBtn(uid,p.username?'@'+p.username:(fallback||''))}<a class="btn alt" href="market.html?seller=${encodeURIComponent(uid)}">Beats for sale</a>${reportBtn('user',uid,uid,p.username?'@'+p.username:(fallback||''))}</div>`}
     </div>
     ${mine&&!p.username?'<div class="status warn-box">You haven’t picked a username yet. Your posts show your Google name until you do.</div>':''}

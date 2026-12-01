@@ -1,17 +1,17 @@
 // Beat market: producers sell beats outright — one buyer, full rights, sale final — with a 30-second preview.
 // Buyers pay on the seller's own checkout page (Stripe, PayPal, Gumroad, BeatStars…). The Chop Shop never handles money.
-import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201l';
-import { featureBtn } from './featured.js?v=20261201l';
-import { embedBtn } from './embedcode.js?v=20261201l';
-import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment, getDocs, where } from './fb.js?v=20261201l';
-import { saveBtn } from './social.js?v=20261201l';
-import { byline, ensureProfile, onProfiles, profiles } from './profiles.js?v=20261201l';
-import { linksHTML } from './socials.js?v=20261201l';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201l';
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201l';
-import { reportBtn } from './report.js?v=20261201l';
-import { deleteListing } from './content.js?v=20261201l';
-import { analyze } from './analyze.js?v=20261201l';
+import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201m';
+import { featureBtn } from './featured.js?v=20261201m';
+import { embedBtn } from './embedcode.js?v=20261201m';
+import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment, getDocs, where } from './fb.js?v=20261201m';
+import { saveBtn } from './social.js?v=20261201m';
+import { byline, ensureProfile, onProfiles, profiles } from './profiles.js?v=20261201m';
+import { linksHTML } from './socials.js?v=20261201m';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201m';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201m';
+import { reportBtn } from './report.js?v=20261201m';
+import { deleteListing } from './content.js?v=20261201m';
+import { analyze } from './analyze.js?v=20261201m';
 
 export const PAY_RE=/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com|(www\.)?paypal\.com|paypal\.me|([a-z0-9-]+\.)?gumroad\.com|(www\.)?beatstars\.com|(www\.)?airbit\.com|payhip\.com|ko-fi\.com|(www\.)?buymeacoffee\.com|[a-z0-9-]+\.lemonsqueezy\.com|([a-z0-9-]+\.)?bandcamp\.com)(\/[^\s]*)?$/i;
 const PSR=22050,PMAX=30,PART=200000;

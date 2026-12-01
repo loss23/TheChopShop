@@ -1,8 +1,8 @@
 // Featured picks: admins hand-pick flips, beats, battle entries, kits and listings for the home page.
 // featured/{type}_{ref} = { type, ref, title, by, byName, note, addedBy, at }. Only admins can write (rules).
-import { esc, toast, modal } from './core.js?v=20261201l';
-import { db, state, doc, setDoc, deleteDoc, serverTimestamp } from './fb.js?v=20261201l';
-import { notify } from './notify.js?v=20261201l';
+import { esc, toast, modal } from './core.js?v=20261201m';
+import { db, state, doc, setDoc, deleteDoc, serverTimestamp } from './fb.js?v=20261201m';
+import { notify } from './notify.js?v=20261201m';
 
 export const FEAT_TYPES = { flip: 'Flip', beat: 'Beat', battleentry: 'Battle entry', kit: 'Kit', listing: 'Beat for sale', starter: 'Starter kit' };
 // admins only: a button to feature something (renders nothing for everyone else)

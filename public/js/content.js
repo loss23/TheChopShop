@@ -1,6 +1,6 @@
 // Delete helpers shared by the library, flips, beat maker and profile pages.
-import { toast, confirmDialog } from './core.js?v=20261201l';
-import { db, state, doc, deleteDoc, collection, query, where, getDocs } from './fb.js?v=20261201l';
+import { toast, confirmDialog } from './core.js?v=20261201m';
+import { db, state, doc, deleteDoc, collection, query, where, getDocs } from './fb.js?v=20261201m';
 
 const fail=(what,e)=>{console.error(e);toast(`Couldn’t delete ${what} (${e?.code||'error'})`)};
 
@@ -43,4 +43,16 @@ export async function deleteBattle(b,{force=false}={}){
     await deleteDoc(doc(db,'battles',b.id));
   }catch(e){fail('the battle',e);return false}
   if(!force)toast('Battle deleted');return true;
+}
+// Tournaments: tournaments/{id}, tsignups/{id}_{uid}, tentries/{id}_{round}_{uid} (+ taudio parts), tvotes
+export async function deleteTournament(t,{force=false}={}){
+  if(!force&&!await confirmDialog('Delete this tournament?',`“${t.title}”, its sign-ups, beats and votes will be removed for everyone.`))return false;
+  try{
+    const q=c=>getDocs(query(collection(db,c),where('t','==',t.id)));const [su,en,vo]=await Promise.all([q('tsignups'),q('tentries'),q('tvotes')]);
+    for(const d of vo.docs){try{await deleteDoc(doc(db,'tvotes',d.id))}catch{}}
+    for(const d of en.docs){const e=d.data();for(let i=0;i<Math.min(8,+e.parts||1);i++){try{await deleteDoc(doc(db,'taudio',`${d.id}-${i}`))}catch{}}try{await deleteDoc(doc(db,'tentries',d.id))}catch{}}
+    for(const d of su.docs){try{await deleteDoc(doc(db,'tsignups',d.id))}catch{}}
+    await deleteDoc(doc(db,'tournaments',t.id));
+  }catch(e){fail('the tournament',e);return false}
+  if(!force)toast('Tournament deleted');return true;
 }

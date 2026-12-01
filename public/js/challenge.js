@@ -1,16 +1,16 @@
 // Weekly flip challenge: one Discogs record per week (Monday 00:00 UTC), the same record for everyone.
 // challenges/dg_<YYYY-MM-DD> stores the pick (older weeks used public-domain 78s at challenges/<YYYY-MM-DD>); entries are flips with challenge = <YYYY-MM-DD>; votes are flip props.
-import { $, esc, safeUrl, toast, ms } from './core.js?v=20261201l';
-import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, getDoc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201l';
-import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201l';
-import { weekStart, addWeeks } from './votes.js?v=20261201l';
-import { reportBtn } from './report.js?v=20261201l';
-import { saveBtn, myName } from './social.js?v=20261201l';
-import { notify } from './notify.js?v=20261201l';
-import { markStep } from './progress.js?v=20261201l';
-import { mountYT } from './ytpads.js?v=20261201l';
-import { discogsToken } from '../crate-config.js?v=20261201l';
-import { deleteFlip } from './content.js?v=20261201l';
+import { $, esc, safeUrl, toast, ms } from './core.js?v=20261201m';
+import { db, fbOk, state, onUser, sub, needSignIn, canDelete, collection, doc, getDoc, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from './fb.js?v=20261201m';
+import { byline, onProfiles, ensureProfile } from './profiles.js?v=20261201m';
+import { weekStart, addWeeks } from './votes.js?v=20261201m';
+import { reportBtn } from './report.js?v=20261201m';
+import { saveBtn, myName } from './social.js?v=20261201m';
+import { notify } from './notify.js?v=20261201m';
+import { markStep } from './progress.js?v=20261201m';
+import { mountYT } from './ytpads.js?v=20261201m';
+import { discogsToken } from '../crate-config.js?v=20261201m';
+import { deleteFlip } from './content.js?v=20261201m';
 
 const wk = d => d.toISOString().slice(0, 10);
 const start = weekStart(), thisWeek = wk(start), ends = addWeeks(start, 1);

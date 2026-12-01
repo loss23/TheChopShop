@@ -237,7 +237,7 @@ service cloud.firestore {
       allow create: if active()
         && request.resource.data.keys().hasOnly(['type','target','owner','label','reason','note','by','status','at'])
         && request.resource.data.by == request.auth.uid
-        && request.resource.data.type in ['kit', 'flip', 'beat', 'listing', 'user', 'idrequest', 'battle', 'battleentry']
+        && request.resource.data.type in ['kit', 'flip', 'beat', 'listing', 'user', 'idrequest', 'battle', 'battleentry', 'tournament']
         && str(request.resource.data.target, 128) && str(request.resource.data.owner, 128)
         && id == request.resource.data.type + '_' + request.resource.data.target + '_' + request.auth.uid
         && request.resource.data.reason in ['uncleared', 'scam', 'rights-label', 'offensive', 'spam', 'other']
@@ -423,6 +423,71 @@ service cloud.firestore {
         && voting(battle(request.resource.data.battle))
         && (resource == null || resource.data.battle == request.resource.data.battle);
       allow delete: if signedIn() && ((resource.data.by == request.auth.uid && voting(battle(resource.data.battle))) || isAdmin() || battleHost(resource.data.battle));
+    }
+
+    // ---------- Tournaments ----------
+    // tournaments/{id}: size 4/8/16, sign-ups until signupEnd, then each round r has entries during
+    // [signupEnd + r*(roundLen+voteLen), +roundLen) and voting for the next voteLen (epoch ms).
+    function tour(id) { return get(/databases/$(database)/documents/tournaments/$(id)).data; }
+    function tourHost(id) { return exists(/databases/$(database)/documents/tournaments/$(id)) && tour(id).by == request.auth.uid; }
+    function rStart(t, r) { return t.signupEnd + r * (t.roundLen + t.voteLen); }
+    function inEntry(t, r) { return request.time.toMillis() >= rStart(t, r) && request.time.toMillis() < rStart(t, r) + t.roundLen; }
+    function inVote(t, r) { return request.time.toMillis() >= rStart(t, r) + t.roundLen && request.time.toMillis() < rStart(t, r) + t.roundLen + t.voteLen; }
+    function signedUp(tid) { return exists(/databases/$(database)/documents/tsignups/$(tid + '_' + request.auth.uid)); }
+    match /tournaments/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['title','desc','kit','kitName','size','signupEnd','roundLen','voteLen','by','byName','at'])
+        && str(request.resource.data.title, 80) && request.resource.data.title.size() > 0
+        && str(request.resource.data.desc, 1000) && str(request.resource.data.kit, 60) && str(request.resource.data.kitName, 80) && str(request.resource.data.byName, 60)
+        && request.resource.data.size in [4, 8, 16]
+        && request.resource.data.signupEnd is int && request.resource.data.signupEnd >= request.time.toMillis() + 3600000 && request.resource.data.signupEnd <= request.time.toMillis() + 1209600000
+        && request.resource.data.roundLen is int && request.resource.data.roundLen >= 3600000 && request.resource.data.roundLen <= 604800000
+        && request.resource.data.voteLen is int && request.resource.data.voteLen >= 3600000 && request.resource.data.voteLen <= 604800000
+        && request.resource.data.at == request.time;
+      allow delete: if ownsOld();
+    }
+    match /tsignups/{id} {
+      allow read: if true;
+      allow create: if ownsNew() && id == request.resource.data.t + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['t','by','byName','at']) && str(request.resource.data.byName, 60)
+        && request.time.toMillis() < tour(request.resource.data.t).signupEnd && request.resource.data.at == request.time;
+      allow delete: if signedIn() && ((resource.data.by == request.auth.uid && request.time.toMillis() < tour(resource.data.t).signupEnd) || isAdmin() || tourHost(resource.data.t));
+    }
+    match /tentries/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && id == request.resource.data.t + '_' + string(request.resource.data.round) + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['t','round','title','notes','parts','dur','by','byName','at'])
+        && request.resource.data.round is int && request.resource.data.round >= 0 && request.resource.data.round <= 3
+        && str(request.resource.data.title, 80) && request.resource.data.title.size() > 0 && str(request.resource.data.notes, 300) && str(request.resource.data.byName, 60)
+        && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 8
+        && (request.resource.data.dur is int || request.resource.data.dur is float) && request.resource.data.dur > 0 && request.resource.data.dur <= 61
+        && signedUp(request.resource.data.t) && inEntry(tour(request.resource.data.t), request.resource.data.round)
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && ((resource.data.by == request.auth.uid && inEntry(tour(resource.data.t), resource.data.round)) || isAdmin() || tourHost(resource.data.t));
+    }
+    match /taudio/{id} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['b64','sr','part','t','round','by'])
+        && id == request.resource.data.t + '_' + string(request.resource.data.round) + '_' + request.auth.uid + '-' + string(request.resource.data.part)
+        && request.resource.data.b64 is string && request.resource.data.b64.size() <= 600000 && request.resource.data.sr == 22050
+        && request.resource.data.part is int && request.resource.data.part >= 0 && request.resource.data.part < 8
+        && request.resource.data.round is int && signedUp(request.resource.data.t) && inEntry(tour(request.resource.data.t), request.resource.data.round);
+      allow delete: if signedIn() && (resource.data.by == request.auth.uid || isAdmin() || tourHost(resource.data.t));
+    }
+    match /tvotes/{id} {
+      allow read: if true;
+      allow create, update: if active()
+        && id == request.resource.data.t + '_' + string(request.resource.data.round) + '_' + string(request.resource.data.match) + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['t','round','match','entry','by','at'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.round is int && request.resource.data.match is int && request.resource.data.match >= 0 && request.resource.data.match < 8
+        && request.resource.data.entry is string && request.resource.data.entry != request.auth.uid
+        && exists(/databases/$(database)/documents/tentries/$(request.resource.data.t + '_' + string(request.resource.data.round) + '_' + request.resource.data.entry))
+        && inVote(tour(request.resource.data.t), request.resource.data.round);
+      allow delete: if signedIn() && ((resource.data.by == request.auth.uid && inVote(tour(resource.data.t), resource.data.round)) || isAdmin() || tourHost(resource.data.t));
     }
 
     match /notifs/{id} {

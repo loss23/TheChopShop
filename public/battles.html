@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=VT323&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261201l">
+<link rel="stylesheet" href="styles.css?v=20261201m">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -48,12 +48,12 @@
 </div></nav>
 <main id="main">
 <header class="pagehead compact"><div class="wrap"><div><span class="track">SHARE · BEAT BATTLES</span><h1>Beat battles</h1><p>Start an open battle anyone can enter, or call out one producer 1 vs 1. Everyone posts a 60-second beat before the deadline, then the community votes. One vote each, and you can’t vote for yourself.</p></div>
-<button class="btn" id="bNew" type="button">Start a battle</button></div></header>
+<div class="row"><button class="btn" id="bNew" type="button">Start a battle</button><button class="btn alt" id="tNew" type="button">Start a tournament</button></div></div></header>
 <section class="band"><div class="wrap">
 <div id="bCallouts" class="bcallouts" hidden></div>
 <div id="bDetail" hidden></div>
 <div class="secthead"><div class="seg" id="bTabs" role="group" aria-label="Show battles">
-<button type="button" data-tab="live" aria-pressed="true">Taking entries<i></i></button><button type="button" data-tab="voting" aria-pressed="false">Voting<i></i></button><button type="button" data-tab="done" aria-pressed="false">Finished<i></i></button><button type="button" data-tab="mine" aria-pressed="false">Mine<i></i></button>
+<button type="button" data-tab="live" aria-pressed="true">Taking entries<i></i></button><button type="button" data-tab="voting" aria-pressed="false">Voting<i></i></button><button type="button" data-tab="done" aria-pressed="false">Finished<i></i></button><button type="button" data-tab="mine" aria-pressed="false">Mine<i></i></button><button type="button" data-tab="tours" aria-pressed="false">Tournaments<i></i></button><button type="button" data-tab="board" aria-pressed="false">Leaderboard<i></i></button>
 </div></div>
 <div class="bgrid" id="bList"><div class="empty">Loading battles…</div></div>
 <details class="card bhow"><summary><b>How battles work</b></summary><ol class="note">
@@ -62,6 +62,8 @@
 <li><b>Enter.</b> Upload your beat and pick the best 60 seconds. Every entry is volume-matched so the loudest beat doesn’t win by default. Entries stay hidden until voting starts, and you can replace yours until then.</li>
 <li><b>Vote.</b> Everyone signed in gets one vote per battle and can change it until voting ends. With blind voting on, names are hidden and the order is shuffled.</li>
 <li><b>Results.</b> Most votes wins, and ties share the win. Results stay up for good.</li>
+<li><b>Tournaments.</b> 4, 8 or 16 producers sign up, then face off 1 vs 1 round by round. Each round has its own entry and voting window. Most votes advances, a tie goes to whoever posted first, and a no-show forfeits.</li>
+<li><b>Leaderboard.</b> 3 points for a battle win, 1 for entering, 2 for each tournament match won, and 10 for a tournament title. Seasons run by quarter.</li>
 </ol></details>
 </div></section>
 </main>
@@ -75,10 +77,10 @@
 </nav>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="js/ui.js?v=20261201l"></script>
-<script type="module" src="js/vhs.js?v=20261201l"></script>
-<script type="module" src="js/motion.js?v=20261201l"></script>
-<script type="module" src="js/profiles.js?v=20261201l"></script>
-<script type="module" src="js/battles.js?v=20261201l"></script>
+<script type="module" src="js/ui.js?v=20261201m"></script>
+<script type="module" src="js/vhs.js?v=20261201m"></script>
+<script type="module" src="js/motion.js?v=20261201m"></script>
+<script type="module" src="js/profiles.js?v=20261201m"></script>
+<script type="module" src="js/battles.js?v=20261201m"></script>
 </body>
 </html>

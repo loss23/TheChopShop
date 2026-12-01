@@ -1096,3 +1096,25 @@ details.wavehelp summary{cursor:pointer;font-weight:700;font-size:14px;color:var
 .packtag{position:absolute;left:10px;top:10px;padding:3px 8px;border-radius:6px;background:var(--ink);color:var(--yel);font:400 15px VT323,monospace;letter-spacing:.06em}
 .sellkind .seg{max-width:420px}
 #mKind{flex:0 0 auto}
+
+/* tournaments */
+.tcard{border-style:dashed}
+.tplayers{display:flex;flex-wrap:wrap;gap:6px}.tplayers .bchip.wait{opacity:.6}
+.tround{margin:10px 0 0;font-size:18px}
+.tmatches{display:grid;gap:10px}
+.tbracket{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;padding-bottom:8px}
+.tcol{display:flex;flex-direction:column;gap:8px}.tcolm{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.tcolh{font:800 12px 'Work Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tmatch{position:relative;display:grid;gap:4px;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper)}
+.tvs{font:400 15px VT323,monospace;color:var(--mute);text-align:center;line-height:1}
+.tside{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;padding:4px 6px;border-radius:8px;min-width:0}
+.tside.win{background:color-mix(in srgb,var(--yel) 35%,transparent)}.tside.lost{opacity:.55}.tside.bye{color:var(--mute);font-style:italic;display:block}
+.tsmain{min-width:0;display:grid}.tsmain b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tsmain .note{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsmain .bprog{margin-top:3px}
+.bplay.sm{width:34px;height:34px;border-radius:9px;font-size:13px}
+.tnob{width:34px;text-align:center;color:var(--mute)}
+.tv b{font:400 24px VT323,monospace}
+.twhy{font-size:11px;text-align:right}
+.tboard{display:grid;gap:12px}
+.tboard tr.me td{background:color-mix(in srgb,var(--yel) 25%,transparent)}
+.tboard .kbtable{border-color:var(--line)}.tboard .kbtable th,.tboard .kbtable td{border-color:var(--line)}.tboard .kbtable th{color:var(--ink)}

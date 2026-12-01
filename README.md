@@ -39,7 +39,12 @@ public/
   js/socials.js       social links: platforms, parsing pasted links, profile buttons
   js/drumkits.js      synthesized drum kits for the beat maker
   js/starterkits.js   built-in royalty-free chop kits (public/kits)
-  js/battles.js       beat battles
+  js/battles.js       beat battles, tournaments, leaderboard
+  js/battlestats.js   battle results, brackets, leaderboard (pure functions)
+  js/beatengine.js    pattern encoding + offline rendering (beat maker, embeds)
+  js/keybpm.js        key and tempo detection
+  js/embed.js         the embeddable player
+  js/featured.js      featured picks
   js/simfeat.js       sound fingerprints + similarity (Find similar)
   js/similar.js       the Find similar page
   js/profiles.js      usernames, profile pictures, nav user chip, edit-profile dialog
@@ -302,6 +307,48 @@ Ten royalty-free chop kits ship with the site in `public/kits/` (FLAC: lossless 
   - Find similar results
 - **Shared code:** `js/starterkits.js`. Kit ids start with `cs-`.
 - **Regenerate:** run `python3 tools/chopkits.py` (needs numpy, scipy and ffmpeg), then `python3 tools/kitprints.py` (Playwright) to store the Find similar fingerprints in `kits.json`.
+
+## Key & BPM finder (keybpm.html)
+
+- **Tempo:** a spectral-flux onset envelope with autocorrelation, scored on the beat, half-beat, 2-beat and bar lags with a broad tempo prior. Half-time and double-time readings are offered as one-click alternatives, with a confidence score.
+- **Key:** a 12-note chroma profile matched against Krumhansl–Schmuckler and Temperley key profiles, with a bass-note tie-break between a minor key and its relative major. Shows Camelot codes, compatible keys and confidence; drums-only audio scores low confidence.
+- **Checking tools:** play with a click track, a key drone, tap tempo, and a chroma chart.
+- **Batch mode:** a whole folder at once, with a sortable table and CSV export.
+- **Chopper:** the same module (`js/keybpm.js`) fills in the key field automatically.
+
+## Embeddable players (embed.html)
+
+- **What can be embedded:** battle entries, market previews, saved beats (rendered from the pattern by `js/beatengine.js`), library kits and starter kits (as pads).
+- **Embed buttons:** they appear throughout the site (`js/embedcode.js`) and give copyable iframe code, a link and a preview.
+- **Read quota:** audio loads only when someone presses play. Blind-vote entries keep the producer's name hidden.
+
+## Beat maker: patterns, song mode, pitch, remixes
+
+- **Patterns:** 4 patterns (A–D), with copy and per-pattern presets.
+- **Song mode:** chains patterns into a song of up to 32 bars (click a slot to change it, right-click to remove it). Export WAV, stems and MIDI play the song.
+- **Pitched chops:** right-click or long-press a chop step (or use ↑/↓) to pitch it −12 to +12 semitones.
+- **Storage format:** each row is saved as 64 characters (`0` off, `1` on, `a`–`y` = pitch). Old 16-character beats load as pattern A.
+- **MIDI:** drums on channel 10; each chop row gets its own channel, with C4 as the original pitch.
+- **From the chopper:** "Send to beat maker" loads the current pads as chop rows in a new tab.
+- **Remix:** loads someone else's beat as a remix. Saving stores `remixOf`/`remixBy`/`remixName`, credits and links the original, and notifies its maker.
+
+## Featured picks
+
+Admins see "★ Feature" on flips, beats, finished battle entries, kits and listings (`js/featured.js`, `featured/` collection, admin-only writes). The home page shows the latest 6, with live embed players where possible, and creators get a notification.
+
+## Market sample packs
+
+- **Choosing a type:** sellers pick "A beat" or "A sample pack or kit".
+- **How packs differ:** packs are non-exclusive (any number of buyers, royalty-free use), with a sound count, format, and an optional free demo kit chosen from the seller's own library kits (enforced in the rules).
+- **Browsing:** the market filters by Beats / Sample packs / All. A pack is closed rather than marked sold.
+
+## Tournaments and leaderboard (battles page)
+
+- **Brackets:** 4, 8 or 16 producers, with a sign-up period, then rounds with their own posting and voting windows (`tournaments`, `tsignups`, `tentries` + `taudio`, `tvotes`). The rules enforce every window from the tournament's timings.
+- **Seeding:** the first sign-ups fill the bracket, seeded by a fixed shuffle. Small fields get byes and skip the early rounds.
+- **Matches:** most votes advances, a tie goes to the earlier entry, and a no-show forfeits. Results are computed from the data (`js/battlestats.js`), so they can't be faked.
+- **Leaderboard:** per season (calendar quarter) and all time. Points: battle win 3, entry 1, tournament match win 2, title 10.
+- **Profiles:** show battle wins and tournament titles, computed from recent entries and cached for 10 minutes.
 
 ## Comments
 
