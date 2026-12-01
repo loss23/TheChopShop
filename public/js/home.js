@@ -1,6 +1,6 @@
 // Home hero: a sliced waveform whose 8 slices are playable drum pads (click, tap or keys 1–8).
-import { $ } from './core.js?v=20261201b';
-import './profiles.js?v=20261201b';
+import { $ } from './core.js?v=20261201c';
+import './profiles.js?v=20261201c';
 
 const hs=$('#heroSvg');
 const SOUNDS=['Kick','Hat','Snare','Hat','Kick','Clap','O-hat','Rim'];
@@ -48,9 +48,9 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
 }
 
 // ---------- getting started + weekly challenge ----------
-import { STEPS, done, hidden, hide } from './progress.js?v=20261201b';
-import { db, fbOk, doc, getDoc } from './fb.js?v=20261201b';
-import { weekStart } from './votes.js?v=20261201b';
+import { STEPS, done, hidden, hide } from './progress.js?v=20261201c';
+import { db, fbOk, doc, getDoc } from './fb.js?v=20261201c';
+import { weekStart } from './votes.js?v=20261201c';
 function renderSteps(){
   const box=document.getElementById('getStarted');if(!box)return;
   const d=done(),n=STEPS.filter(([k])=>d[k]).length;

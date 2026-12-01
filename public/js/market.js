@@ -1,14 +1,14 @@
 // Beat market: producers sell beats outright — one buyer, full rights, sale final — with a 30-second preview.
 // Buyers pay on the seller's own checkout page (Stripe, PayPal, Gumroad, BeatStars…). The Chop Shop never handles money.
-import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201b';
-import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment } from './fb.js?v=20261201b';
-import { saveBtn } from './social.js?v=20261201b';
-import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261201b';
-import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201b';
-import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201b';
-import { reportBtn } from './report.js?v=20261201b';
-import { deleteListing } from './content.js?v=20261201b';
-import { analyze } from './analyze.js?v=20261201b';
+import { $, esc, toast, ms, confirmDialog, flash } from './core.js?v=20261201c';
+import { db, fbOk, state, onUser, signIn, sub, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, serverTimestamp, increment } from './fb.js?v=20261201c';
+import { saveBtn } from './social.js?v=20261201c';
+import { byline, ensureProfile, onProfiles } from './profiles.js?v=20261201c';
+import { ac, floatToPCM, toB64, fromB64 } from './audio.js?v=20261201c';
+import { commentBtn, threadHTML, onComments } from './comments.js?v=20261201c';
+import { reportBtn } from './report.js?v=20261201c';
+import { deleteListing } from './content.js?v=20261201c';
+import { analyze } from './analyze.js?v=20261201c';
 
 export const PAY_RE=/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com|(www\.)?paypal\.com|paypal\.me|([a-z0-9-]+\.)?gumroad\.com|(www\.)?beatstars\.com|(www\.)?airbit\.com|payhip\.com|ko-fi\.com|(www\.)?buymeacoffee\.com|[a-z0-9-]+\.lemonsqueezy\.com|([a-z0-9-]+\.)?bandcamp\.com)(\/[^\s]*)?$/i;
 const PSR=22050,PMAX=30,PART=200000;

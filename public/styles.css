@@ -675,7 +675,6 @@ nav.top a.l{flex:none}
 .jcard.three .tracks a{grid-template-columns:40px minmax(0,1fr);padding:16px 6px}
 .jcard.three .tlen{display:none}
 .jcard.three .tracks a::after{grid-column:2;justify-self:end}
-.jcard .side span{white-space:nowrap}
 @media(max-width:960px){.jcard.three{grid-template-columns:minmax(0,1fr)}}
 
 /* section heads inside tool pages */
@@ -873,3 +872,18 @@ a.nitem:hover{background:var(--bg)}
 .ytpad:active,.ytpad.hit{transform:translateY(3px);box-shadow:none}
 .ythelp{margin:0}
 @media(max-width:700px){.ytpads{grid-template-columns:repeat(4,minmax(0,1fr))}.ytpad kbd{display:none}}
+
+/* home fixes: column headings stack, challenge banner full width, compact checklist */
+.jcard.three .side{display:grid;gap:4px}
+.jcard.three .side span{font-size:18px;line-height:1.1;white-space:normal;text-transform:uppercase}
+.homenowgrid{grid-template-columns:minmax(0,1fr);gap:18px}
+.chalbanner{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px;padding:20px 26px}
+.chalbanner .track,.chalbanner b,.chalbanner .note{grid-column:1}
+.chalbanner .btn{grid-column:2;grid-row:1/span 3;justify-self:end}
+.getstarted{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px}
+.getstarted>.row{grid-column:1/-1}
+.getstarted .gsbar{grid-column:1/-1}
+.getstarted .gslist{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px}
+.getstarted>.btn.ghost{grid-column:1/-1}
+@media(max-width:860px){.getstarted .gslist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.chalbanner{grid-template-columns:minmax(0,1fr)}.chalbanner .btn{grid-column:1;grid-row:auto;justify-self:start}.getstarted .gslist{grid-template-columns:minmax(0,1fr)}}
